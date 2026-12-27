@@ -20,33 +20,175 @@ jobs:
           ICS_URLS: ${{ secrets.GOOGLE_CALENDAR_ICS_URLS }}
         run: |
           python3 - <<'EOF'
-          import json, os, re, urllib.request
-          from datetime import datetime, timezone
+          import calendar
+          import json
+          import os
+          import re
+          import urllib.request
+          from datetime import date, datetime, timedelta, timezone
+          from zoneinfo import ZoneInfo
+
+          LOCAL_TZ = ZoneInfo("America/Chicago")
+          WINDOW_START = (datetime.now(LOCAL_TZ) - timedelta(days=7)).date()
+          WINDOW_END = (datetime.now(LOCAL_TZ) + timedelta(days=60)).date()
 
           raw_urls = [u.strip() for u in re.split(r"[\n,]+", os.environ.get("ICS_URLS", "")) if u.strip()]
           palette = ["#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#fb923c"]
           events = []
 
-          def parse_dt(val):
+          WEEKDAY_MAP = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
+
+          def parse_ics_prop(block, name):
+              m = re.search(rf"^{name}(;[^:\r\n]*)?:([^\r\n]+)", block, re.MULTILINE)
+              if not m:
+                  return None, None
+              return (m.group(1) or ""), m.group(2).strip()
+
+          def parse_dt_raw(params, val):
               val = val.strip()
               m = re.match(r"^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$", val)
               if not m:
-                  return None
+                  return None, False
               y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
               if not m.group(4):
-                  return {"date": f"{y:04d}-{mo:02d}-{d:02d}", "time": "All day", "sortMin": -1}
+                  return date(y, mo, d), True
               hh, mm = int(m.group(4)), int(m.group(5))
               ss = int(m.group(6) or 0)
               if m.group(7) == "Z":
-                  dt = datetime(y, mo, d, hh, mm, ss, tzinfo=timezone.utc).astimezone()
+                  dt = datetime(y, mo, d, hh, mm, ss, tzinfo=timezone.utc).astimezone(LOCAL_TZ)
               else:
-                  dt = datetime(y, mo, d, hh, mm, ss)
-              hour12 = dt.strftime("%I:%M %p").lstrip("0")
-              return {
-                  "date": dt.strftime("%Y-%m-%d"),
-                  "time": hour12,
-                  "sortMin": dt.hour * 60 + dt.minute,
-              }
+                  tz_m = re.search(r"TZID=([^;:]+)", params or "")
+                  if tz_m:
+                      try:
+                          tz = ZoneInfo(tz_m.group(1))
+                      except Exception:
+                          tz = LOCAL_TZ
+                      dt = datetime(y, mo, d, hh, mm, ss, tzinfo=tz).astimezone(LOCAL_TZ)
+                  else:
+                      dt = datetime(y, mo, d, hh, mm, ss, tzinfo=LOCAL_TZ)
+              return dt, False
+
+          def parse_exdates(block):
+              ex = set()
+              for m in re.finditer(r"^EXDATE(;[^:\r\n]*)?:([^\r\n]+)", block, re.MULTILINE):
+                  params = m.group(1) or ""
+                  for part in m.group(2).split(","):
+                      val, is_all_day = parse_dt_raw(params, part)
+                      if val:
+                          ex.add(val if is_all_day else val.date())
+              return ex
+
+          def parse_rrule(rrule_str):
+              rule = {}
+              for part in rrule_str.split(";"):
+                  if "=" in part:
+                      k, v = part.split("=", 1)
+                      rule[k.upper()] = v.strip()
+              return rule
+
+          def expand_rrule(start_obj, is_all_day, rrule_str, exdates):
+              rule = parse_rrule(rrule_str)
+              freq = rule.get("FREQ")
+              if not freq:
+                  return [start_obj]
+              interval = int(rule.get("INTERVAL", "1"))
+              count = int(rule["COUNT"]) if "COUNT" in rule else None
+              until_date = None
+              if "UNTIL" in rule:
+                  u_obj, u_all = parse_dt_raw("", rule["UNTIL"])
+                  if u_obj:
+                      until_date = u_obj if u_all else u_obj.date()
+
+              byday = [WEEKDAY_MAP[d[-2:]] for d in rule.get("BYDAY", "").split(",") if d[-2:] in WEEKDAY_MAP]
+              start_d = start_obj if is_all_day else start_obj.date()
+              limit_end = min(WINDOW_END, until_date) if until_date else WINDOW_END
+
+              results = []
+              emitted = 0
+
+              def make_occ(occ_d):
+                  if is_all_day:
+                      return occ_d
+                  return datetime(
+                      occ_d.year, occ_d.month, occ_d.day,
+                      start_obj.hour, start_obj.minute, start_obj.second,
+                      tzinfo=LOCAL_TZ
+                  )
+
+              if freq == "DAILY":
+                  curr = start_d
+                  while curr <= limit_end:
+                      if curr >= WINDOW_START and curr not in exdates:
+                          results.append(make_occ(curr))
+                      emitted += 1
+                      if count and emitted >= count:
+                          break
+                      curr += timedelta(days=interval)
+
+              elif freq == "WEEKLY":
+                  target_days = sorted(byday) if byday else [start_d.weekday()]
+                  week_start = start_d - timedelta(days=start_d.weekday())
+                  while week_start <= limit_end:
+                      for wd in target_days:
+                          curr = week_start + timedelta(days=wd)
+                          if curr < start_d:
+                              continue
+                          if curr > limit_end:
+                              break
+                          if curr >= WINDOW_START and curr not in exdates:
+                              results.append(make_occ(curr))
+                          emitted += 1
+                          if count and emitted >= count:
+                              return results
+                      week_start += timedelta(weeks=interval)
+
+              elif freq == "MONTHLY":
+                  y, mo = start_d.year, start_d.month
+                  while True:
+                      last_day = calendar.monthrange(y, mo)[1]
+                      if start_d.day <= last_day:
+                          curr = date(y, mo, start_d.day)
+                          if curr > limit_end:
+                              break
+                          if curr >= start_d:
+                              if curr >= WINDOW_START and curr not in exdates:
+                                  results.append(make_occ(curr))
+                              emitted += 1
+                              if count and emitted >= count:
+                                  break
+                      mo += interval
+                      y += (mo - 1) // 12
+                      mo = ((mo - 1) % 12) + 1
+                      if date(y, mo, 1) > limit_end:
+                          break
+
+              elif freq == "YEARLY":
+                  y = start_d.year
+                  while y <= limit_end.year:
+                      last_day = calendar.monthrange(y, start_d.month)[1]
+                      if start_d.day <= last_day:
+                          curr = date(y, start_d.month, start_d.day)
+                          if curr > limit_end:
+                              break
+                          if curr >= start_d:
+                              if curr >= WINDOW_START and curr not in exdates:
+                                  results.append(make_occ(curr))
+                              emitted += 1
+                              if count and emitted >= count:
+                                  break
+                      y += interval
+
+              return results
+
+          def add_event(occ_date, time_str, sort_min, title, color):
+              if WINDOW_START <= occ_date <= WINDOW_END:
+                  events.append({
+                      "date": occ_date.strftime("%Y-%m-%d"),
+                      "time": time_str,
+                      "sortMin": sort_min,
+                      "title": title,
+                      "color": color,
+                  })
 
           for idx, url in enumerate(raw_urls):
               color = palette[idx % len(palette)]
@@ -54,31 +196,64 @@ jobs:
               with urllib.request.urlopen(req, timeout=20) as resp:
                   ics = resp.read().decode("utf-8", errors="replace")
               unfolded = re.sub(r"\r?\n[ \t]", "", ics)
+
               for block in unfolded.split("BEGIN:VEVENT")[1:]:
-                  summary_m = re.search(r"SUMMARY[^:]*:([^\r\n]+)", block)
-                  dtstart_m = re.search(r"DTSTART[^:]*:([^\r\n]+)", block)
-                  if not summary_m or not dtstart_m:
+                  _, raw_summary = parse_ics_prop(block, "SUMMARY")
+                  ds_params, ds_val = parse_ics_prop(block, "DTSTART")
+                  if not raw_summary or not ds_val:
                       continue
-                  parsed = parse_dt(dtstart_m.group(1))
-                  if not parsed:
-                      continue
+
                   title = (
-                      summary_m.group(1)
+                      raw_summary
                       .replace("\\,", ",")
                       .replace("\\;", ";")
                       .replace("\\n", " ")
                       .strip()
                   )
-                  events.append({
-                      "date": parsed["date"],
-                      "time": parsed["time"],
-                      "sortMin": parsed["sortMin"],
-                      "title": title,
-                      "color": color,
-                  })
+
+                  start_obj, is_all_day = parse_dt_raw(ds_params, ds_val)
+                  if not start_obj:
+                      continue
+
+                  de_params, de_val = parse_ics_prop(block, "DTEND")
+                  end_obj, end_is_all_day = parse_dt_raw(de_params, de_val) if de_val else (None, is_all_day)
+
+                  span_days = 1
+                  if is_all_day and end_obj and end_is_all_day:
+                      span_days = max(1, (end_obj - start_obj).days)
+
+                  _, rrule_val = parse_ics_prop(block, "RRULE")
+                  exdates = parse_exdates(block)
+
+                  occurrences = (
+                      expand_rrule(start_obj, is_all_day, rrule_val, exdates)
+                      if rrule_val
+                      else [start_obj]
+                  )
+
+                  for occ in occurrences:
+                      if is_all_day:
+                          for offset in range(span_days):
+                              add_event(occ + timedelta(days=offset), "All day", -1, title, color)
+                      else:
+                          hour12 = occ.strftime("%I:%M %p").lstrip("0")
+                          sort_min = occ.hour * 60 + occ.minute
+                          add_event(occ.date(), hour12, sort_min, title, color)
+
+          # Deduplicate identical entries
+          seen = set()
+          deduped = []
+          for ev in events:
+              k = (ev["date"], ev["time"], ev["title"])
+              if k not in seen:
+                  seen.add(k)
+                  deduped.append(ev)
+
+          deduped.sort(key=lambda e: (e["date"], e["sortMin"], e["title"]))
 
           with open("events.json", "w", encoding="utf-8") as f:
-              json.dump({"updatedAt": datetime.now(timezone.utc).isoformat(), "events": events}, f, indent=2)
+              json.dump({"updatedAt": datetime.now(timezone.utc).isoformat(), "events": deduped}, f, indent=2)
+          print(f"Wrote {len(deduped)} events for {WINDOW_START} to {WINDOW_END}")
           EOF
 
       - name: Commit events.json if changed
