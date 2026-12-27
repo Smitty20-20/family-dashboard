@@ -905,6 +905,14 @@
     let ytPlayer = null;
     let ytApiReady = false;
     let pendingYtConfig = null;
+    let lastYtTime = -1;
+    let stallStrikeCount = 0;
+    let rebuildCount = 0;
+    const BACKUP_VIDEO_IDS = [
+      "LXb3EKWsInQ", // Costa Rica 4K scenic loop
+      "ysz5S6PUM-U", // Nature/ambient fallback
+      "aqz-KE-bpKQ"  // Big Buck Bunny 60fps fallback
+    ];
 
     // Load YouTube IFrame API once
     (function loadYtApi() {
@@ -930,6 +938,12 @@
 
     function initYtPlayer(vid, quality) {
       const wrap = document.getElementById("yt-bg-wrap");
+      if (ytPlayer && typeof ytPlayer.destroy === "function") {
+        try { ytPlayer.destroy(); } catch (e) {}
+        ytPlayer = null;
+      }
+      lastYtTime = -1;
+      stallStrikeCount = 0;
       wrap.innerHTML = `<div id="yt-player"></div>`;
       const baseW = quality === "1080" ? 1920 : quality === "auto" ? window.innerWidth : 1280;
       const baseH = quality === "1080" ? 1080 : quality === "auto" ? Math.ceil((window.innerWidth * 9) / 16) : 720;
@@ -1675,20 +1689,45 @@
       if (settings.showUpcoming !== false || settings.showResults !== false) loadSportsPanels();
     }, 3 * 60 * 1000);
 
-    // YouTube Watchdog: checks every 30s and automatically restarts/rebuilds if playback stalls or drops
+    // YouTube Watchdog: checks every 30s using both playerState AND getCurrentTime() advancement
     setInterval(() => {
-      if (settings.bgMode !== "youtube" || !ytPlayer || !ytPlayer.getPlayerState) return;
+      if (settings.bgMode !== "youtube" || !currentVideoId || !window.YT || !YT.Player) return;
+      if (!ytPlayer || !ytPlayer.getPlayerState) {
+        initYtPlayer(currentVideoId, settings.ytQuality || "720");
+        return;
+      }
       try {
         const state = ytPlayer.getPlayerState();
-        // 1 = PLAYING, 3 = BUFFERING. Anything else (-1 unstarted, 0 ended, 2 paused, 5 cued) -> kick it back on
+        const currTime = typeof ytPlayer.getCurrentTime === "function" ? ytPlayer.getCurrentTime() : -1;
+        const isAdvancing = state === 1 && currTime > 0 && Math.abs(currTime - lastYtTime) > 0.25;
+
+        if (isAdvancing) {
+          lastYtTime = currTime;
+          stallStrikeCount = 0;
+          return;
+        }
+
+        stallStrikeCount += 1;
         if (state !== 1 && state !== 3) {
-          ytPlayer.mute();
-          ytPlayer.playVideo();
+          try {
+            ytPlayer.mute();
+            ytPlayer.playVideo();
+          } catch (e) {}
+        }
+
+        // After 3 consecutive stalled checks (~90s), tear down and rebuild the player
+        if (stallStrikeCount >= 3) {
+          rebuildCount += 1;
+          let targetVid = currentVideoId;
+          if (rebuildCount % 2 === 0) {
+            const idx = BACKUP_VIDEO_IDS.indexOf(currentVideoId);
+            targetVid = BACKUP_VIDEO_IDS[(idx + 1) % BACKUP_VIDEO_IDS.length];
+            currentVideoId = targetVid;
+          }
+          initYtPlayer(targetVid, settings.ytQuality || "720");
         }
       } catch (e) {
-        if (currentVideoId && window.YT && YT.Player) {
-          initYtPlayer(currentVideoId, settings.ytQuality || "720");
-        }
+        initYtPlayer(currentVideoId, settings.ytQuality || "720");
       }
     }, 30 * 1000);
 
