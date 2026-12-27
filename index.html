@@ -143,7 +143,6 @@
       margin-top: 2px;
     }
 
-    /* Wide Upcoming Games Bar (side-by-side) */
     #upcoming-bar {
       flex: 1;
       min-width: 0;
@@ -343,7 +342,7 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
     }
 
-    /* Bottom Bar: Current Weather | S&P 500 + Live/Final Results | 5-Day Forecast */
+    /* Bottom Bar */
     #weather-bar {
       display: flex;
       align-items: center;
@@ -640,7 +639,6 @@
   <div id="bg-overlay"></div>
 
   <div id="dashboard">
-    <!-- Top Header: Brand/Clock | Wide Upcoming Games Strip | Buttons -->
     <header>
       <div class="brand-group">
         <div class="title">Smithmier Family Dashboard</div>
@@ -662,7 +660,6 @@
 
     <main id="calendar-grid"></main>
 
-    <!-- Bottom Bar: Current Weather | S&P 500 + Live/Final Results | 5-Day Forecast -->
     <footer id="weather-bar">
       <div class="weather-current">
         <div class="temp-now" id="wx-temp">--°</div>
@@ -860,16 +857,36 @@
       "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#fb923c"
     ];
 
-    const TEAM_FEEDS = [
-      { label: "MSU FB", sport: "football", league: "college-football", teamId: "127" },
-      { label: "MSU MBB", sport: "basketball", league: "mens-college-basketball", teamId: "127" },
-      { label: "MSU HOCKEY", sport: "hockey", league: "mens-college-hockey", teamId: "127" },
-      { label: "IOWA FB", sport: "football", league: "college-football", teamId: "2294" },
-      { label: "IOWA MBB", sport: "basketball", league: "mens-college-basketball", teamId: "2294" },
-      { label: "LIONS", sport: "football", league: "nfl", teamId: "8" },
-      { label: "RED WINGS", sport: "hockey", league: "nhl", teamId: "17" },
-      { label: "PISTONS", sport: "basketball", league: "nba", teamId: "8" },
-      { label: "TIGERS", sport: "baseball", league: "mlb", teamId: "6" }
+    // League-wide ESPN Scoreboard endpoints (more reliable than per-team endpoints)
+    const LEAGUE_FEEDS = [
+      {
+        url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard",
+        teams: { "127": "MSU FB", "2294": "IOWA FB" }
+      },
+      {
+        url: "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard",
+        teams: { "127": "MSU MBB", "2294": "IOWA MBB" }
+      },
+      {
+        url: "https://site.api.espn.com/apis/site/v2/sports/hockey/mens-college-hockey/scoreboard",
+        teams: { "127": "MSU HOCKEY" }
+      },
+      {
+        url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+        teams: { "8": "LIONS" }
+      },
+      {
+        url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard",
+        teams: { "17": "RED WINGS" }
+      },
+      {
+        url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+        teams: { "8": "PISTONS" }
+      },
+      {
+        url: "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard",
+        teams: { "6": "TIGERS" }
+      }
     ];
 
     let globalConfig = {};
@@ -1100,76 +1117,71 @@
       updateOverlayForNightMode();
     }
 
-    // Live S&P 500 Status
+    // Zero-setup CORS-friendly fetch helper
+    async function fetchJsonWithProxy(url) {
+      const proxies = [
+        () => url,
+        () => `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
+        () => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`
+      ];
+      for (const makeUrl of proxies) {
+        try {
+          const resp = await fetch(makeUrl());
+          if (resp.ok) return await resp.json();
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    // Live S&P 500 Status (Yahoo Finance chart endpoint with free CORS fallbacks)
     async function loadSP500() {
       const priceEl = document.getElementById("sp-price");
       const chgEl = document.getElementById("sp-chg");
       const targetUrl = "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&range=2d";
-      try {
-        let data = null;
-        try {
-          const r = await fetch(targetUrl);
-          if (r.ok) data = await r.json();
-        } catch (e) {}
-
-        if (!data) {
-          const proxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
-          const r2 = await fetch(proxy);
-          if (r2.ok) data = await r2.json();
-        }
-
-        const meta = data?.chart?.result?.[0]?.meta;
-        if (meta && meta.regularMarketPrice) {
-          const price = meta.regularMarketPrice;
-          const prev = meta.chartPreviousClose || meta.previousClose || price;
-          const diff = price - prev;
-          const pct = prev ? (diff / prev) * 100 : 0;
-          const sign = diff >= 0 ? "+" : "";
-          priceEl.textContent = price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          chgEl.textContent = `${sign}${pct.toFixed(2)}%`;
-          chgEl.className = "market-chg " + (diff >= 0 ? "up" : "down");
-        } else {
-          priceEl.textContent = "Unavailable";
-          chgEl.textContent = "";
-        }
-      } catch (err) {
-        priceEl.textContent = "--";
+      const data = await fetchJsonWithProxy(targetUrl);
+      const meta = data?.chart?.result?.[0]?.meta;
+      if (meta && meta.regularMarketPrice) {
+        const price = meta.regularMarketPrice;
+        const prev = meta.chartPreviousClose || meta.previousClose || price;
+        const diff = price - prev;
+        const pct = prev ? (diff / prev) * 100 : 0;
+        const sign = diff >= 0 ? "+" : "";
+        priceEl.textContent = price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        chgEl.textContent = `${sign}${pct.toFixed(2)}%`;
+        chgEl.className = "market-chg " + (diff >= 0 ? "up" : "down");
+      } else {
+        priceEl.textContent = "Market closed";
         chgEl.textContent = "";
       }
     }
 
-    // Split Sports Feed: Upcoming Games (Top Bar) & Live/Final Results (Bottom Bar)
-    async function fetchTeamGame(feed) {
-      const url = `https://site.api.espn.com/apis/site/v2/sports/${feed.sport}/${feed.league}/teams/${feed.teamId}`;
-      try {
-        const resp = await fetch(url);
-        if (!resp.ok) return null;
-        const json = await resp.json();
-        const nextEv = json.team?.nextEvent?.[0];
-        if (!nextEv) return null;
+    // League-wide ESPN Scoreboard fetcher (no API key required)
+    async function fetchLeagueGames(feed) {
+      const json = await fetchJsonWithProxy(feed.url);
+      const events = json?.events || [];
+      const found = [];
 
-        const comp = nextEv.competitions?.[0];
+      for (const ev of events) {
+        const comp = ev.competitions?.[0];
+        const competitors = comp?.competitors || [];
+        const matched = competitors.find((c) => feed.teams[String(c.id)]);
+        if (!matched) continue;
+
         const statusType = comp?.status?.type;
         const state = statusType?.state; // "pre", "in", "post"
         const detail = statusType?.shortDetail || "";
-        const competitors = comp?.competitors || [];
         const away = competitors.find((c) => c.homeAway === "away") || competitors[1];
         const home = competitors.find((c) => c.homeAway === "home") || competitors[0];
+        const dt = new Date(ev.date);
 
-        const awayAbbr = away?.team?.abbreviation || "AWAY";
-        const homeAbbr = home?.team?.abbreviation || "HOME";
-        const awayScore = away?.score?.displayValue ?? away?.score ?? "";
-        const homeScore = home?.score?.displayValue ?? home?.score ?? "";
-        const dt = new Date(nextEv.date);
-
-        return {
-          label: feed.label,
+        found.push({
+          label: feed.teams[String(matched.id)],
           state,
           detail,
-          awayAbbr,
-          homeAbbr,
-          awayScore,
-          homeScore,
+          awayAbbr: away?.team?.abbreviation || "AWAY",
+          homeAbbr: home?.team?.abbreviation || "HOME",
+          awayScore: away?.score ?? "",
+          homeScore: home?.score ?? "",
           timeMs: dt.getTime(),
           whenShort: dt.toLocaleString("en-US", {
             weekday: "short",
@@ -1178,15 +1190,14 @@
             hour: "numeric",
             minute: "2-digit"
           })
-        };
-      } catch (e) {
-        return null;
+        });
       }
+      return found;
     }
 
     async function loadSportsPanels() {
-      const raw = await Promise.all(TEAM_FEEDS.map(fetchTeamGame));
-      const games = raw.filter(Boolean);
+      const nested = await Promise.all(LEAGUE_FEEDS.map(fetchLeagueGames));
+      const games = nested.flat();
 
       // TOP BAR: Upcoming ("pre") games side-by-side
       const upcoming = games
@@ -1196,7 +1207,7 @@
 
       const upRow = document.getElementById("upcoming-games-row");
       if (!upcoming.length) {
-        upRow.innerHTML = `<div class="upcoming-item"><span class="up-match">No upcoming games scheduled</span></div>`;
+        upRow.innerHTML = `<div class="upcoming-item"><span class="up-match">No games scheduled today</span></div>`;
       } else {
         upRow.innerHTML = upcoming
           .map(
@@ -1216,7 +1227,7 @@
 
       const resWrap = document.getElementById("results-lines");
       if (!results.length) {
-        resWrap.innerHTML = `<div class="result-line">No live or recent finals right now</div>`;
+        resWrap.innerHTML = `<div class="result-line">No live or recent finals today</div>`;
       } else {
         resWrap.innerHTML = results
           .map((g) => {
@@ -1289,9 +1300,7 @@
             const proxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
             const resp2 = await fetch(proxy);
             if (resp2.ok) allEvents.push(...parseIcsText(await resp2.text(), color));
-          } catch (e2) {
-            console.warn("Could not load ICS:", url, e2);
-          }
+          } catch (e2) {}
         }
       }
       return allEvents.length ? allEvents : getSampleEvents();
@@ -1447,7 +1456,6 @@
       };
     }
 
-    // Boot
     (async function init() {
       settings = await loadGlobalConfigAndSettings();
       applyVisualSettings(settings);
