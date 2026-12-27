@@ -667,6 +667,7 @@
       </div>
 
       <div class="header-actions">
+        <button class="btn btn-primary" id="btn-play-bg" style="display:none;" title="Click to start background video">▶ Play Video</button>
         <button class="btn" id="btn-refresh" title="Refresh calendars, weather, sports & market">Refresh</button>
         <button class="btn" id="btn-settings">Settings</button>
       </div>
@@ -894,6 +895,88 @@
     let activeSlideEl = "a";
     let currentVideoId = "";
     let currentQualityCap = "";
+    let ytPlayer = null;
+    let ytApiReady = false;
+    let pendingYtConfig = null;
+
+    // Load YouTube IFrame API once
+    (function loadYtApi() {
+      if (document.getElementById("yt-iframe-api")) return;
+      const tag = document.createElement("script");
+      tag.id = "yt-iframe-api";
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    })();
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytApiReady = true;
+      if (pendingYtConfig) {
+        initYtPlayer(pendingYtConfig.vid, pendingYtConfig.quality);
+        pendingYtConfig = null;
+      }
+    };
+
+    function showPlayBgButton(show) {
+      const btn = document.getElementById("btn-play-bg");
+      if (btn) btn.style.display = show ? "inline-block" : "none";
+    }
+
+    function initYtPlayer(vid, quality) {
+      const wrap = document.getElementById("yt-bg-wrap");
+      wrap.innerHTML = `<div id="yt-player"></div>`;
+      const baseW = quality === "1080" ? 1920 : quality === "auto" ? window.innerWidth : 1280;
+      const baseH = quality === "1080" ? 1080 : quality === "auto" ? Math.ceil((window.innerWidth * 9) / 16) : 720;
+
+      ytPlayer = new YT.Player("yt-player", {
+        width: String(baseW),
+        height: String(baseH),
+        videoId: vid,
+        playerVars: {
+          autoplay: 1,
+          mute: 1,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          loop: 1,
+          playlist: vid,
+          modestbranding: 1,
+          playsinline: 1,
+          rel: 0,
+          iv_load_policy: 3,
+          origin: window.location.origin
+        },
+        events: {
+          onReady: (e) => {
+            scaleIframeCover(quality);
+            try {
+              e.target.mute();
+              e.target.playVideo();
+            } catch (err) {}
+            // Check after 2.5s if playback actually started
+            setTimeout(() => {
+              try {
+                if (ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== 1) {
+                  showPlayBgButton(true);
+                }
+              } catch (err) {}
+            }, 2500);
+          },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) {
+              showPlayBgButton(false);
+            } else if (e.data === YT.PlayerState.ENDED) {
+              try { e.target.playVideo(); } catch (err) {}
+            }
+          },
+          onAutoplayBlocked: () => {
+            showPlayBgButton(true);
+          },
+          onError: () => {
+            showPlayBgButton(false);
+          }
+        }
+      });
+    }
 
     function getSampleEvents() {
       const today = new Date();
@@ -1079,16 +1162,14 @@
         if (currentVideoId !== vid || currentQualityCap !== quality || !ytWrap.querySelector("iframe")) {
           currentVideoId = vid;
           currentQualityCap = quality;
-          const vqParam = quality === "720" ? "hd720" : quality === "1080" ? "hd1080" : "default";
-          ytWrap.innerHTML = `<iframe
-            id="yt-player"
-            src="https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&loop=1&playlist=${vid}&controls=0&showinfo=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&vq=${vqParam}"
-            title="Background Video"
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowfullscreen
-          ></iframe>`;
+          if (ytApiReady && window.YT && YT.Player) {
+            initYtPlayer(vid, quality);
+          } else {
+            pendingYtConfig = { vid, quality };
+          }
+        } else {
+          scaleIframeCover(quality);
         }
-        scaleIframeCover(quality);
       } else if (mode === "gradient") {
         stopSlideshow();
         ytWrap.style.display = "none";
@@ -1596,6 +1677,16 @@
     const drawer = document.getElementById("settings-drawer");
     document.getElementById("btn-settings").addEventListener("click", () => drawer.classList.add("open"));
     document.getElementById("btn-close-settings").addEventListener("click", () => drawer.classList.remove("open"));
+    document.getElementById("btn-play-bg").addEventListener("click", () => {
+      if (ytPlayer && ytPlayer.playVideo) {
+        try {
+          ytPlayer.mute();
+          ytPlayer.playVideo();
+        } catch (e) {}
+      }
+      showPlayBgButton(false);
+    });
+
     document.getElementById("btn-refresh").addEventListener("click", async () => {
       settings = await loadGlobalConfigAndSettings();
       applyVisualSettings(settings);
