@@ -907,6 +907,8 @@
     let pendingYtConfig = null;
     let lastYtTime = -1;
     let stallStrikeCount = 0;
+    let lastRebuildAt = 0;
+    const REBUILD_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
 
     // Load YouTube IFrame API once
     (function loadYtApi() {
@@ -938,6 +940,7 @@
       }
       lastYtTime = -1;
       stallStrikeCount = 0;
+      lastRebuildAt = Date.now();
       wrap.innerHTML = `<div id="yt-player"></div>`;
       const baseW = quality === "1080" ? 1920 : quality === "auto" ? window.innerWidth : 1280;
       const baseH = quality === "1080" ? 1080 : quality === "auto" ? Math.ceil((window.innerWidth * 9) / 16) : 720;
@@ -1683,40 +1686,52 @@
       if (settings.showUpcoming !== false || settings.showResults !== false) loadSportsPanels();
     }, 3 * 60 * 1000);
 
-    // YouTube Watchdog: checks every 30s using both playerState AND getCurrentTime() advancement
+    // YouTube Watchdog: nudges paused/unstarted players, only rebuilds after 10-min cooldown
     setInterval(() => {
       if (settings.bgMode !== "youtube" || !currentVideoId || !window.YT || !YT.Player) return;
       if (!ytPlayer || !ytPlayer.getPlayerState) {
-        initYtPlayer(currentVideoId, settings.ytQuality || "720");
+        if (Date.now() - lastRebuildAt >= REBUILD_COOLDOWN_MS) {
+          initYtPlayer(currentVideoId, settings.ytQuality || "720");
+        }
         return;
       }
       try {
         const state = ytPlayer.getPlayerState();
         const currTime = typeof ytPlayer.getCurrentTime === "function" ? ytPlayer.getCurrentTime() : -1;
-        const isAdvancing = state === 1 && currTime > 0 && Math.abs(currTime - lastYtTime) > 0.25;
 
-        if (isAdvancing) {
-          lastYtTime = currTime;
+        // If actively playing or buffering, advance tracking and reset strikes
+        if (state === 3) {
           stallStrikeCount = 0;
           return;
         }
-
-        stallStrikeCount += 1;
-        if (state !== 1 && state !== 3) {
+        if (state === 1) {
+          if (currTime < 0 || Math.abs(currTime - lastYtTime) > 0.25) {
+            lastYtTime = currTime;
+            stallStrikeCount = 0;
+            return;
+          }
+          // State claims PLAYING, but timestamp hasn't moved
+          stallStrikeCount += 1;
+        } else {
+          // Paused, ended, cued, or unstarted: nudge playback without destroying immediately
+          stallStrikeCount += 1;
           try {
             ytPlayer.mute();
             ytPlayer.playVideo();
           } catch (e) {}
         }
 
-        // After 6 consecutive stalled checks (~3 min), rebuild ONLY the configured video
-        if (stallStrikeCount >= 6) {
+        // Require 10 consecutive stalled checks (~5 min) AND respect 10-min rebuild cooldown
+        if (stallStrikeCount >= 10 && Date.now() - lastRebuildAt >= REBUILD_COOLDOWN_MS) {
           const configuredVid = extractYouTubeId(settings.ytUrl) || currentVideoId;
           currentVideoId = configuredVid;
+          stallStrikeCount = 0;
           initYtPlayer(configuredVid, settings.ytQuality || "720");
         }
       } catch (e) {
-        initYtPlayer(currentVideoId, settings.ytQuality || "720");
+        if (Date.now() - lastRebuildAt >= REBUILD_COOLDOWN_MS) {
+          initYtPlayer(currentVideoId, settings.ytQuality || "720");
+        }
       }
     }, 30 * 1000);
 
