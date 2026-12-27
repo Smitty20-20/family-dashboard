@@ -4,12 +4,16 @@
   "ytQuality": "720",
   "customPhotos": "",
   "photoIntervalSec": 45,
+  "showUpcoming": true,
+  "showSp500": true,
+  "showResults": true,
   "overlay": 22,
   "cardAlpha": 0,
   "fontSize": 10.5,
+  "scoreFontSize": 9.5,
   "density": "compact",
   "safeMargin": 14,
   "autoHideControls": false,
   "nightDim": true,
-  "icsUrls": ""
+  "icsUrls": "https://calendar.google.com/calendar/ical/eric.smithmier%40gmail.com/public/basic.ics"
 }
