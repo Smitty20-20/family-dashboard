@@ -9,7 +9,6 @@
       --safe-margin: 14px;
       --overlay-alpha: 0.20;
       --card-alpha: 0.00;
-      --card-blur: 0px;
       --event-font-size: 10.5px;
       --event-pad-y: 3px;
       --event-pad-x: 6px;
@@ -26,29 +25,22 @@
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-      background: transparent !important;
+      background: #000;
       color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Fallback ambient gradient when YT is off or loading */
+    /* Fallback ambient gradient when YT is off */
     #ambient-bg {
       position: fixed;
       inset: 0;
       z-index: -3;
       background: linear-gradient(125deg, #0f172a, #1e293b, #0c4a6e, #1e1b4b);
       background-size: 300% 300%;
-      animation: gradientShift 20s ease infinite;
     }
 
-    @keyframes gradientShift {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-
-    /* Full-screen YouTube background wrapper (object-fit: cover equivalent) */
+    /* Full-screen YouTube background wrapper (GPU-composited) */
     #yt-bg-wrap {
       position: fixed;
       inset: 0;
@@ -56,20 +48,17 @@
       overflow: hidden;
       pointer-events: none;
       background: transparent;
+      transform: translateZ(0);
     }
 
-    #yt-bg-wrap iframe,
-    #yt-player {
+    #yt-bg-wrap iframe {
       position: absolute !important;
       top: 50% !important;
       left: 50% !important;
-      width: 100vw !important;
-      height: 56.25vw !important; /* 16:9 ratio */
-      min-width: 177.78vh !important; /* 16:9 inverse */
-      min-height: 100vh !important;
-      transform: translate(-50%, -50%) !important;
       border: 0 !important;
       pointer-events: none !important;
+      transform-origin: center center !important;
+      will-change: transform;
     }
 
     /* Adjustable dark tint overlay */
@@ -79,10 +68,9 @@
       z-index: -1;
       background: rgba(0, 0, 0, var(--overlay-alpha));
       pointer-events: none;
-      transition: background 0.2s ease;
     }
 
-    /* Main transparent dashboard shell */
+    /* Main transparent dashboard shell (NO backdrop-filter for smooth TV playback) */
     #dashboard {
       position: relative;
       z-index: 1;
@@ -93,6 +81,7 @@
       flex-direction: column;
       gap: 8px;
       background: transparent !important;
+      transform: translateZ(0);
     }
 
     /* Top Header */
@@ -103,9 +92,7 @@
       padding: 6px 14px;
       border-radius: 10px;
       background: rgba(10, 14, 22, var(--card-alpha)) !important;
-      backdrop-filter: blur(var(--card-blur));
-      -webkit-backdrop-filter: blur(var(--card-blur));
-      border: 1px solid rgba(255, 255, 255, 0.20);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       flex-shrink: 0;
     }
 
@@ -119,14 +106,14 @@
       font-size: 18px;
       font-weight: 700;
       letter-spacing: 0.2px;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.65);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.7);
     }
 
     .clock {
       font-size: 15px;
       font-weight: 500;
       color: #f1f5f9;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.65);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.7);
     }
 
     .header-actions {
@@ -142,7 +129,7 @@
     }
 
     .btn {
-      background: rgba(0, 0, 0, 0.35);
+      background: rgba(0, 0, 0, 0.45);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.35);
       border-radius: 6px;
@@ -150,7 +137,6 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s ease;
     }
 
     .btn:hover {
@@ -158,13 +144,9 @@
     }
 
     .btn-primary {
-      background: rgba(56, 189, 248, 0.85);
-      border-color: rgba(125, 211, 252, 0.9);
+      background: rgba(56, 189, 248, 0.9);
+      border-color: rgba(125, 211, 252, 0.95);
       color: #082f49;
-    }
-
-    .btn-primary:hover {
-      background: rgba(56, 189, 248, 1);
     }
 
     /* 2-Row 14-Day Rolling Grid */
@@ -180,8 +162,6 @@
 
     .day-card {
       background: rgba(10, 14, 22, var(--card-alpha)) !important;
-      backdrop-filter: blur(var(--card-blur));
-      -webkit-backdrop-filter: blur(var(--card-blur));
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 10px;
       padding: 6px 7px;
@@ -192,7 +172,7 @@
     }
 
     .day-card.is-today {
-      border-color: rgba(56, 189, 248, 0.9);
+      border-color: rgba(56, 189, 248, 0.95);
       box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.55);
     }
 
@@ -243,7 +223,7 @@
       padding: var(--event-pad-y) var(--event-pad-x);
       border-radius: 5px;
       border-left: 3px solid var(--ev-color, #38bdf8);
-      background: rgba(15, 23, 42, 0.28);
+      background: rgba(15, 23, 42, 0.30);
       font-size: var(--event-font-size);
       line-height: 1.22;
       color: #ffffff;
@@ -279,8 +259,6 @@
       padding: 7px 14px;
       border-radius: 10px;
       background: rgba(10, 14, 22, var(--card-alpha)) !important;
-      backdrop-filter: blur(var(--card-blur));
-      -webkit-backdrop-filter: blur(var(--card-blur));
       border: 1px solid rgba(255, 255, 255, 0.22);
       flex-shrink: 0;
       gap: 16px;
@@ -351,9 +329,7 @@
       width: 360px;
       max-width: 92vw;
       height: 100vh;
-      background: rgba(15, 23, 42, 0.95);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(15, 23, 42, 0.97);
       border-left: 1px solid rgba(255, 255, 255, 0.2);
       z-index: 100;
       padding: 18px;
@@ -361,7 +337,7 @@
       flex-direction: column;
       gap: 14px;
       overflow-y: auto;
-      transition: right 0.25s ease;
+      transition: right 0.2s ease;
     }
 
     #settings-drawer.open {
@@ -398,7 +374,7 @@
     .field input[type="text"],
     .field textarea,
     .field select {
-      background: rgba(0, 0, 0, 0.4);
+      background: rgba(0, 0, 0, 0.45);
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 6px;
       color: #fff;
@@ -434,18 +410,10 @@
   </style>
 </head>
 <body>
-  <!-- Ambient fallback background -->
   <div id="ambient-bg"></div>
-
-  <!-- Full-screen YouTube background -->
-  <div id="yt-bg-wrap">
-    <div id="yt-player"></div>
-  </div>
-
-  <!-- Adjustable dark overlay -->
+  <div id="yt-bg-wrap"></div>
   <div id="bg-overlay"></div>
 
-  <!-- Main Dashboard -->
   <div id="dashboard">
     <header>
       <div class="brand-group">
@@ -473,7 +441,6 @@
     </footer>
   </div>
 
-  <!-- Settings Drawer -->
   <aside id="settings-drawer">
     <div class="drawer-header">
       <h2>Dashboard Settings</h2>
@@ -488,7 +455,16 @@
     <div class="field">
       <label for="opt-yt-url">YouTube Background URL or Video ID</label>
       <input type="text" id="opt-yt-url" placeholder="https://www.youtube.com/watch?v=..." />
-      <span class="hint">Uses an embed-friendly muted looping stream. Replace with any 4K nature/fireplace video that allows embedding.</span>
+    </div>
+
+    <div class="field">
+      <label for="opt-yt-quality">Max Video Quality Cap (for Chromecast)</label>
+      <select id="opt-yt-quality">
+        <option value="1080" selected>Cap at 1080p (Recommended)</option>
+        <option value="720">Cap at 720p (Smoothest on TV)</option>
+        <option value="auto">Auto (Full Screen)</option>
+      </select>
+      <span class="hint">Sizes the hidden iframe to 1920×1080 (or 1280×720) and scales it up with GPU transform so YouTube avoids pulling 4K streams.</span>
     </div>
 
     <div class="field">
@@ -499,13 +475,6 @@
     <div class="field">
       <label>Card Opacity (Transparency) <span id="lbl-card">0%</span></label>
       <input type="range" id="opt-card" min="0" max="80" step="2" value="0" />
-      <span class="hint">0% = completely clear tiles over the video.</span>
-    </div>
-
-    <div class="field">
-      <label>Card Blur <span id="lbl-blur">0px</span></label>
-      <input type="range" id="opt-blur" min="0" max="16" step="1" value="0" />
-      <span class="hint">0px = crystal clear background behind the tiles (no frosted blur).</span>
     </div>
 
     <div class="field">
@@ -530,7 +499,6 @@
     <div class="field">
       <label for="opt-ics">Google Calendar Private .ics URLs</label>
       <textarea id="opt-ics" placeholder="Paste one private .ics URL per line..."></textarea>
-      <span class="hint">Leave blank to preview the built-in Smithmier family sample schedule.</span>
     </div>
 
     <div style="display:flex; gap:8px; margin-top:6px;">
@@ -543,9 +511,9 @@
     const DEFAULT_SETTINGS = {
       ytEnabled: true,
       ytUrl: "https://www.youtube.com/watch?v=LXb3EKWsInQ",
+      ytQuality: "1080",
       overlay: 20,
       cardAlpha: 0,
-      cardBlur: 0,
       fontSize: 10.5,
       density: "compact",
       safeMargin: 14,
@@ -624,7 +592,6 @@
       const root = document.documentElement;
       root.style.setProperty("--overlay-alpha", (s.overlay / 100).toFixed(2));
       root.style.setProperty("--card-alpha", (s.cardAlpha / 100).toFixed(2));
-      root.style.setProperty("--card-blur", `${s.cardBlur ?? 0}px`);
       root.style.setProperty("--event-font-size", `${s.fontSize}px`);
       root.style.setProperty("--safe-margin", `${s.safeMargin}px`);
 
@@ -643,13 +610,34 @@
       }
     }
 
-    function updateClock() {
-      const now = new Date();
-      const opts = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
-      document.getElementById("live-clock").textContent = now.toLocaleString("en-US", opts);
+    function scaleIframeCover(qualityCap) {
+      const iframe = document.getElementById("yt-player");
+      if (!iframe) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      // Keep the iframe box itself capped at 1080p or 720p so YouTube adaptive bitrate avoids 4K
+      let baseW = 1920;
+      let baseH = 1080;
+      if (qualityCap === "720") {
+        baseW = 1280;
+        baseH = 720;
+      } else if (qualityCap === "auto") {
+        baseW = vw;
+        baseH = Math.ceil((vw * 9) / 16);
+      }
+
+      const scaleX = vw / baseW;
+      const scaleY = vh / baseH;
+      const scale = Math.max(scaleX, scaleY);
+
+      iframe.style.width = `${baseW}px`;
+      iframe.style.height = `${baseH}px`;
+      iframe.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
     }
 
     let currentVideoId = "";
+    let currentQualityCap = "";
 
     function loadYouTubeBackground(s) {
       const wrap = document.getElementById("yt-bg-wrap");
@@ -665,16 +653,36 @@
         return;
       }
       wrap.style.display = "block";
-      if (currentVideoId === vid && wrap.querySelector("iframe")) return;
+      const quality = s.ytQuality || "1080";
+      if (currentVideoId === vid && currentQualityCap === quality && wrap.querySelector("iframe")) {
+        scaleIframeCover(quality);
+        return;
+      }
       currentVideoId = vid;
+      currentQualityCap = quality;
 
+      const vqParam = quality === "720" ? "hd720" : quality === "1080" ? "hd1080" : "default";
       wrap.innerHTML = `<iframe
         id="yt-player"
-        src="https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&loop=1&playlist=${vid}&controls=0&showinfo=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3"
+        src="https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&loop=1&playlist=${vid}&controls=0&showinfo=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&vq=${vqParam}"
         title="Background Video"
         allow="autoplay; encrypted-media; picture-in-picture"
         allowfullscreen
       ></iframe>`;
+
+      scaleIframeCover(quality);
+    }
+
+    window.addEventListener("resize", () => {
+      if (settings && settings.ytEnabled) {
+        scaleIframeCover(settings.ytQuality || "1080");
+      }
+    });
+
+    function updateClock() {
+      const now = new Date();
+      const opts = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+      document.getElementById("live-clock").textContent = now.toLocaleString("en-US", opts);
     }
 
     function parseIcsDate(val) {
@@ -866,12 +874,11 @@
     function populateSettingsForm(s) {
       document.getElementById("opt-yt-enabled").checked = s.ytEnabled;
       document.getElementById("opt-yt-url").value = s.ytUrl;
+      document.getElementById("opt-yt-quality").value = s.ytQuality || "1080";
       document.getElementById("opt-overlay").value = s.overlay;
       document.getElementById("lbl-overlay").textContent = `${s.overlay}%`;
       document.getElementById("opt-card").value = s.cardAlpha;
       document.getElementById("lbl-card").textContent = `${s.cardAlpha}%`;
-      document.getElementById("opt-blur").value = s.cardBlur ?? 0;
-      document.getElementById("lbl-blur").textContent = `${s.cardBlur ?? 0}px`;
       document.getElementById("opt-font").value = s.fontSize;
       document.getElementById("lbl-font").textContent = `${s.fontSize}px`;
       document.getElementById("opt-density").value = s.density;
@@ -902,12 +909,11 @@
       loadWeather();
     });
 
-    ["opt-overlay", "opt-card", "opt-blur", "opt-font", "opt-margin"].forEach((id) => {
+    ["opt-overlay", "opt-card", "opt-font", "opt-margin"].forEach((id) => {
       document.getElementById(id).addEventListener("input", (e) => {
         const val = e.target.value;
         if (id === "opt-overlay") document.getElementById("lbl-overlay").textContent = `${val}%`;
         if (id === "opt-card") document.getElementById("lbl-card").textContent = `${val}%`;
-        if (id === "opt-blur") document.getElementById("lbl-blur").textContent = `${val}px`;
         if (id === "opt-font") document.getElementById("lbl-font").textContent = `${val}px`;
         if (id === "opt-margin") document.getElementById("lbl-margin").textContent = `${val}px`;
       });
@@ -917,9 +923,9 @@
       settings = {
         ytEnabled: document.getElementById("opt-yt-enabled").checked,
         ytUrl: document.getElementById("opt-yt-url").value.trim(),
+        ytQuality: document.getElementById("opt-yt-quality").value,
         overlay: parseInt(document.getElementById("opt-overlay").value, 10),
         cardAlpha: parseInt(document.getElementById("opt-card").value, 10),
-        cardBlur: parseInt(document.getElementById("opt-blur").value, 10),
         fontSize: parseFloat(document.getElementById("opt-font").value),
         density: document.getElementById("opt-density").value,
         safeMargin: parseInt(document.getElementById("opt-margin").value, 10),
