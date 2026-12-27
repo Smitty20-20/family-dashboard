@@ -7,7 +7,7 @@
   <style>
     :root {
       --safe-margin: 14px;
-      --overlay-alpha: 0.20;
+      --overlay-alpha: 0.22;
       --card-alpha: 0.00;
       --event-font-size: 10.5px;
       --event-pad-y: 3px;
@@ -31,7 +31,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Fallback ambient gradient when YT is off */
+    /* Fallback ambient gradient (hidden when video or photos are active) */
     #ambient-bg {
       position: fixed;
       inset: 0;
@@ -61,6 +61,31 @@
       will-change: transform;
     }
 
+    /* Photo Slideshow Layer */
+    #photo-bg-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      pointer-events: none;
+      display: none;
+      background: #0f172a;
+    }
+
+    .photo-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 1.5s ease-in-out;
+    }
+
+    .photo-slide.active {
+      opacity: 1;
+    }
+
     /* Adjustable dark tint overlay */
     #bg-overlay {
       position: fixed;
@@ -68,6 +93,7 @@
       z-index: -1;
       background: rgba(0, 0, 0, var(--overlay-alpha));
       pointer-events: none;
+      transition: background 0.4s ease;
     }
 
     /* Main transparent dashboard shell (NO backdrop-filter for smooth TV playback) */
@@ -106,26 +132,31 @@
       font-size: 18px;
       font-weight: 700;
       letter-spacing: 0.2px;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.7);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
     }
 
     .clock {
       font-size: 15px;
       font-weight: 500;
       color: #f1f5f9;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.7);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      transition: opacity 0.35s ease;
     }
 
-    .status-pill {
-      font-size: 11px;
-      color: #e2e8f0;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    body.auto-hide-controls .header-actions {
+      opacity: 0;
+    }
+
+    body.auto-hide-controls header:hover .header-actions,
+    body.auto-hide-controls .header-actions:focus-within,
+    body.auto-hide-controls.mouse-active .header-actions {
+      opacity: 1;
     }
 
     .btn {
@@ -190,7 +221,7 @@
       font-size: 15px;
       font-weight: 800;
       color: #fff;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.98), 0 0 8px rgba(0, 0, 0, 0.75);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
     }
 
     .day-card.is-today .day-num {
@@ -203,7 +234,7 @@
       text-transform: uppercase;
       letter-spacing: 0.4px;
       color: #f1f5f9;
-      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.98), 0 0 8px rgba(0, 0, 0, 0.75);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -223,11 +254,11 @@
       padding: var(--event-pad-y) var(--event-pad-x);
       border-radius: 5px;
       border-left: 3px solid var(--ev-color, #38bdf8);
-      background: rgba(15, 23, 42, 0.30);
+      background: rgba(15, 23, 42, 0.34);
       font-size: var(--event-font-size);
       line-height: 1.22;
       color: #ffffff;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 6px rgba(0, 0, 0, 0.75);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
       word-wrap: break-word;
       overflow-wrap: break-word;
     }
@@ -248,7 +279,7 @@
       color: rgba(255, 255, 255, 0.65);
       font-style: italic;
       padding: 2px;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
     }
 
     /* Bottom Weather Bar */
@@ -274,14 +305,14 @@
       font-size: 28px;
       font-weight: 800;
       line-height: 1;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.98), 0 0 10px rgba(0, 0, 0, 0.75);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
     }
 
     .weather-meta {
       font-size: 11px;
       color: #f1f5f9;
       line-height: 1.3;
-      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.98);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
     }
 
     .forecast-strip {
@@ -296,7 +327,7 @@
       align-items: center;
       font-size: 11px;
       line-height: 1.25;
-      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.98);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
     }
 
     .forecast-day .fc-name {
@@ -325,17 +356,17 @@
     #settings-drawer {
       position: fixed;
       top: 0;
-      right: -380px;
-      width: 360px;
-      max-width: 92vw;
+      right: -400px;
+      width: 380px;
+      max-width: 94vw;
       height: 100vh;
       background: rgba(15, 23, 42, 0.97);
-      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      border-left: 1px solid rgba(255, 255, 255, 0.22);
       z-index: 100;
       padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       overflow-y: auto;
       transition: right 0.2s ease;
     }
@@ -384,7 +415,7 @@
     }
 
     .field textarea {
-      min-height: 76px;
+      min-height: 70px;
       resize: vertical;
     }
 
@@ -407,11 +438,25 @@
       color: #94a3b8;
       line-height: 1.35;
     }
+
+    .section-divider {
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      padding-top: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #7dd3fc;
+    }
   </style>
 </head>
 <body>
   <div id="ambient-bg"></div>
   <div id="yt-bg-wrap"></div>
+  <div id="photo-bg-wrap">
+    <img id="slide-a" class="photo-slide" alt="" />
+    <img id="slide-b" class="photo-slide" alt="" />
+  </div>
   <div id="bg-overlay"></div>
 
   <div id="dashboard">
@@ -421,7 +466,6 @@
         <div class="clock" id="live-clock">--:--</div>
       </div>
       <div class="header-actions">
-        <span class="status-pill" id="sync-status">Sample schedule</span>
         <button class="btn" id="btn-refresh" title="Refresh calendars & weather">Refresh</button>
         <button class="btn" id="btn-settings">Settings</button>
       </div>
@@ -447,33 +491,50 @@
       <button class="btn" id="btn-close-settings">Close</button>
     </div>
 
-    <div class="toggle-row">
-      <span>Enable YouTube Background</span>
-      <input type="checkbox" id="opt-yt-enabled" checked />
-    </div>
+    <div class="section-divider">Background</div>
 
     <div class="field">
+      <label for="opt-bg-mode">Background Mode</label>
+      <select id="opt-bg-mode">
+        <option value="youtube">YouTube Video</option>
+        <option value="landscapes">Photos: Landscapes</option>
+        <option value="castles">Photos: Castles</option>
+        <option value="mountains">Photos: Mountains</option>
+        <option value="autumn">Photos: Autumn Forests</option>
+        <option value="custom_photos">Photos: Custom URLs / Album Links</option>
+        <option value="gradient">Ambient Gradient Only</option>
+      </select>
+    </div>
+
+    <div class="field" id="wrap-yt-url">
       <label for="opt-yt-url">YouTube Background URL or Video ID</label>
       <input type="text" id="opt-yt-url" placeholder="https://www.youtube.com/watch?v=..." />
     </div>
 
-    <div class="field">
+    <div class="field" id="wrap-yt-quality">
       <label for="opt-yt-quality">Max Video Quality Cap (for Chromecast)</label>
       <select id="opt-yt-quality">
-        <option value="1080" selected>Cap at 1080p (Recommended)</option>
         <option value="720">Cap at 720p (Smoothest on TV)</option>
+        <option value="1080">Cap at 1080p</option>
         <option value="auto">Auto (Full Screen)</option>
       </select>
-      <span class="hint">Sizes the hidden iframe to 1920×1080 (or 1280×720) and scales it up with GPU transform so YouTube avoids pulling 4K streams.</span>
+    </div>
+
+    <div class="field" id="wrap-custom-photos" style="display:none;">
+      <label for="opt-custom-photos">Custom Photo URLs (one per line)</label>
+      <textarea id="opt-custom-photos" placeholder="https://...jpg&#10;photos/img1.jpg"></textarea>
+      <span class="hint">Upload images into a <code>photos/</code> folder in your GitHub repo or paste direct image links.</span>
+    </div>
+
+    <div class="section-divider">Appearance & TV Options</div>
+
+    <div class="field">
+      <label>Overlay Darkness <span id="lbl-overlay">22%</span></label>
+      <input type="range" id="opt-overlay" min="0" max="80" step="2" value="22" />
     </div>
 
     <div class="field">
-      <label>Overlay Darkness <span id="lbl-overlay">20%</span></label>
-      <input type="range" id="opt-overlay" min="0" max="80" step="2" value="20" />
-    </div>
-
-    <div class="field">
-      <label>Card Opacity (Transparency) <span id="lbl-card">0%</span></label>
+      <label>Card Opacity <span id="lbl-card">0%</span></label>
       <input type="range" id="opt-card" min="0" max="80" step="2" value="0" />
     </div>
 
@@ -486,7 +547,7 @@
       <label for="opt-density">Event Spacing / Density</label>
       <select id="opt-density">
         <option value="ultra">Ultra Compact</option>
-        <option value="compact" selected>Compact</option>
+        <option value="compact">Compact</option>
         <option value="normal">Normal</option>
       </select>
     </div>
@@ -496,33 +557,87 @@
       <input type="range" id="opt-margin" min="0" max="40" step="2" value="14" />
     </div>
 
+    <div class="toggle-row">
+      <span>Auto-hide Refresh & Settings buttons</span>
+      <input type="checkbox" id="opt-auto-hide" />
+    </div>
+
+    <div class="toggle-row">
+      <span>Night Dim Mode (10 PM – 6 AM)</span>
+      <input type="checkbox" id="opt-night-dim" />
+    </div>
+
+    <div class="section-divider">Calendars & Global Sync</div>
+
     <div class="field">
       <label for="opt-ics">Google Calendar Private .ics URLs</label>
       <textarea id="opt-ics" placeholder="Paste one private .ics URL per line..."></textarea>
     </div>
 
-    <div style="display:flex; gap:8px; margin-top:6px;">
-      <button class="btn btn-primary" id="btn-save-settings" style="flex:1;">Save & Apply</button>
-      <button class="btn" id="btn-reset-settings">Reset</button>
+    <div style="display:flex; gap:8px; margin-top:4px;">
+      <button class="btn btn-primary" id="btn-save-settings" style="flex:1;">Save (This Device)</button>
+      <button class="btn" id="btn-export-config" title="Download config.json to push global changes via GitHub">Export config.json</button>
     </div>
+    <span class="hint">Tip: Click <b>Export config.json</b> on your Mac, upload it next to <code>index.html</code> on GitHub, and every device (including your Chromecast) will pick up the changes on refresh.</span>
   </aside>
 
   <script>
+    // Global defaults (overridden automatically by config.json if present in the same GitHub repo)
     const DEFAULT_SETTINGS = {
-      ytEnabled: true,
+      bgMode: "youtube",
       ytUrl: "https://www.youtube.com/watch?v=LXb3EKWsInQ",
-      ytQuality: "1080",
-      overlay: 20,
+      ytQuality: "720",
+      customPhotos: "",
+      photoIntervalSec: 45,
+      overlay: 22,
       cardAlpha: 0,
       fontSize: 10.5,
       density: "compact",
       safeMargin: 14,
+      autoHideControls: false,
+      nightDim: true,
       icsUrls: ""
+    };
+
+    const PHOTO_COLLECTIONS = {
+      landscapes: [
+        "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1600&q=80"
+      ],
+      castles: [
+        "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1533154683836-84ea7a0bc310?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1580655653885-65763b2597d0?auto=format&fit=crop&w=1600&q=80"
+      ],
+      mountains: [
+        "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=1600&q=80"
+      ],
+      autumn: [
+        "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1476820865390-c52aeebb9891?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1507783548227-544c3b8fc065?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1445262102387-5fbb30a5e59d?auto=format&fit=crop&w=1600&q=80"
+      ]
     };
 
     const CALENDAR_COLORS = [
       "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#fb923c"
     ];
+
+    let globalConfig = {};
+    let settings = { ...DEFAULT_SETTINGS };
+    let slideTimer = null;
+    let slideIndex = 0;
+    let activeSlideEl = "a";
+    let currentVideoId = "";
+    let currentQualityCap = "";
 
     function getSampleEvents() {
       const today = new Date();
@@ -560,16 +675,26 @@
       ];
     }
 
-    function loadSettings() {
+    async function loadGlobalConfigAndSettings() {
+      try {
+        const resp = await fetch(`config.json?t=${Date.now()}`, { cache: "no-store" });
+        if (resp.ok) {
+          globalConfig = await resp.json();
+        }
+      } catch (e) {
+        globalConfig = {};
+      }
+      let local = {};
       try {
         const raw = localStorage.getItem("smithmier_dash_settings");
-        return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
-      } catch (e) {
-        return { ...DEFAULT_SETTINGS };
-      }
+        if (raw) local = JSON.parse(raw);
+      } catch (e) {}
+
+      // If config.json exists, it takes precedence over stale local settings unless user just saved locally
+      return { ...DEFAULT_SETTINGS, ...local, ...globalConfig };
     }
 
-    function saveSettings(s) {
+    function saveLocalSettings(s) {
       localStorage.setItem("smithmier_dash_settings", JSON.stringify(s));
     }
 
@@ -588,9 +713,17 @@
       return m ? m[1] : "";
     }
 
+    function updateOverlayForNightMode() {
+      const root = document.documentElement;
+      const hr = new Date().getHours();
+      const isNight = settings.nightDim && (hr >= 22 || hr < 6);
+      const baseAlpha = settings.overlay / 100;
+      const finalAlpha = isNight ? Math.max(baseAlpha, 0.58) : baseAlpha;
+      root.style.setProperty("--overlay-alpha", finalAlpha.toFixed(2));
+    }
+
     function applyVisualSettings(s) {
       const root = document.documentElement;
-      root.style.setProperty("--overlay-alpha", (s.overlay / 100).toFixed(2));
       root.style.setProperty("--card-alpha", (s.cardAlpha / 100).toFixed(2));
       root.style.setProperty("--event-font-size", `${s.fontSize}px`);
       root.style.setProperty("--safe-margin", `${s.safeMargin}px`);
@@ -608,6 +741,9 @@
         root.style.setProperty("--event-pad-x", "6px");
         root.style.setProperty("--event-gap", "3px");
       }
+
+      document.body.classList.toggle("auto-hide-controls", !!s.autoHideControls);
+      updateOverlayForNightMode();
     }
 
     function scaleIframeCover(qualityCap) {
@@ -615,74 +751,110 @@
       if (!iframe) return;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-
-      // Keep the iframe box itself capped at 1080p or 720p so YouTube adaptive bitrate avoids 4K
-      let baseW = 1920;
-      let baseH = 1080;
-      if (qualityCap === "720") {
-        baseW = 1280;
-        baseH = 720;
+      let baseW = 1280;
+      let baseH = 720;
+      if (qualityCap === "1080") {
+        baseW = 1920;
+        baseH = 1080;
       } else if (qualityCap === "auto") {
         baseW = vw;
         baseH = Math.ceil((vw * 9) / 16);
       }
-
-      const scaleX = vw / baseW;
-      const scaleY = vh / baseH;
-      const scale = Math.max(scaleX, scaleY);
-
+      const scale = Math.max(vw / baseW, vh / baseH);
       iframe.style.width = `${baseW}px`;
       iframe.style.height = `${baseH}px`;
       iframe.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
     }
 
-    let currentVideoId = "";
-    let currentQualityCap = "";
-
-    function loadYouTubeBackground(s) {
-      const wrap = document.getElementById("yt-bg-wrap");
-      if (!s.ytEnabled) {
-        wrap.style.display = "none";
-        wrap.innerHTML = "";
-        currentVideoId = "";
-        return;
+    function stopSlideshow() {
+      if (slideTimer) {
+        clearInterval(slideTimer);
+        slideTimer = null;
       }
-      const vid = extractYouTubeId(s.ytUrl);
-      if (!vid) {
-        wrap.style.display = "none";
-        return;
-      }
-      wrap.style.display = "block";
-      const quality = s.ytQuality || "1080";
-      if (currentVideoId === vid && currentQualityCap === quality && wrap.querySelector("iframe")) {
-        scaleIframeCover(quality);
-        return;
-      }
-      currentVideoId = vid;
-      currentQualityCap = quality;
-
-      const vqParam = quality === "720" ? "hd720" : quality === "1080" ? "hd1080" : "default";
-      wrap.innerHTML = `<iframe
-        id="yt-player"
-        src="https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&loop=1&playlist=${vid}&controls=0&showinfo=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&vq=${vqParam}"
-        title="Background Video"
-        allow="autoplay; encrypted-media; picture-in-picture"
-        allowfullscreen
-      ></iframe>`;
-
-      scaleIframeCover(quality);
+      document.getElementById("photo-bg-wrap").style.display = "none";
     }
 
-    window.addEventListener("resize", () => {
-      if (settings && settings.ytEnabled) {
-        scaleIframeCover(settings.ytQuality || "1080");
+    function startSlideshow(urls, intervalSec) {
+      const wrap = document.getElementById("photo-bg-wrap");
+      const slideA = document.getElementById("slide-a");
+      const slideB = document.getElementById("slide-b");
+      if (!urls.length) return;
+      wrap.style.display = "block";
+      slideIndex = 0;
+      slideA.src = urls[0];
+      slideA.classList.add("active");
+      slideB.classList.remove("active");
+      activeSlideEl = "a";
+
+      if (slideTimer) clearInterval(slideTimer);
+      if (urls.length > 1) {
+        slideTimer = setInterval(() => {
+          slideIndex = (slideIndex + 1) % urls.length;
+          const nextEl = activeSlideEl === "a" ? slideB : slideA;
+          const prevEl = activeSlideEl === "a" ? slideA : slideB;
+          nextEl.src = urls[slideIndex];
+          nextEl.onload = () => {
+            nextEl.classList.add("active");
+            prevEl.classList.remove("active");
+            activeSlideEl = activeSlideEl === "a" ? "b" : "a";
+          };
+        }, Math.max(10, intervalSec || 45) * 1000);
       }
-    });
+    }
+
+    function applyBackground(s) {
+      const ambient = document.getElementById("ambient-bg");
+      const ytWrap = document.getElementById("yt-bg-wrap");
+      const mode = s.bgMode || "youtube";
+
+      if (mode === "youtube") {
+        stopSlideshow();
+        const vid = extractYouTubeId(s.ytUrl);
+        if (!vid) {
+          ytWrap.style.display = "none";
+          ambient.style.display = "block";
+          return;
+        }
+        ambient.style.display = "none";
+        ytWrap.style.display = "block";
+        const quality = s.ytQuality || "720";
+        if (currentVideoId !== vid || currentQualityCap !== quality || !ytWrap.querySelector("iframe")) {
+          currentVideoId = vid;
+          currentQualityCap = quality;
+          const vqParam = quality === "720" ? "hd720" : quality === "1080" ? "hd1080" : "default";
+          ytWrap.innerHTML = `<iframe
+            id="yt-player"
+            src="https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&loop=1&playlist=${vid}&controls=0&showinfo=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&vq=${vqParam}"
+            title="Background Video"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            allowfullscreen
+          ></iframe>`;
+        }
+        scaleIframeCover(quality);
+      } else if (mode === "gradient") {
+        stopSlideshow();
+        ytWrap.style.display = "none";
+        ytWrap.innerHTML = "";
+        currentVideoId = "";
+        ambient.style.display = "block";
+      } else {
+        ytWrap.style.display = "none";
+        ytWrap.innerHTML = "";
+        currentVideoId = "";
+        ambient.style.display = "none";
+        const urls =
+          mode === "custom_photos"
+            ? (s.customPhotos || "").split(/[\n,]+/).map((u) => u.trim()).filter(Boolean)
+            : PHOTO_COLLECTIONS[mode] || PHOTO_COLLECTIONS.landscapes;
+        startSlideshow(urls, s.photoIntervalSec || 45);
+      }
+    }
 
     function updateClock() {
       const now = new Date();
       const opts = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
       document.getElementById("live-clock").textContent = now.toLocaleString("en-US", opts);
+      updateOverlayForNightMode();
     }
 
     function parseIcsDate(val) {
@@ -728,18 +900,10 @@
       return events;
     }
 
-    async function fetchAllCalendars(settings) {
-      const urls = (settings.icsUrls || "")
-        .split(/[\n,]+/)
-        .map((u) => u.trim())
-        .filter(Boolean);
+    async function fetchAllCalendars(s) {
+      const urls = (s.icsUrls || "").split(/[\n,]+/).map((u) => u.trim()).filter(Boolean);
+      if (!urls.length) return getSampleEvents();
 
-      if (urls.length === 0) {
-        document.getElementById("sync-status").textContent = "Sample schedule";
-        return getSampleEvents();
-      }
-
-      document.getElementById("sync-status").textContent = "Syncing calendars...";
       const allEvents = [];
       for (let i = 0; i < urls.length; i++) {
         const url = urls[i];
@@ -747,28 +911,18 @@
         try {
           const resp = await fetch(url);
           if (!resp.ok) throw new Error("Direct fetch failed");
-          const text = await resp.text();
-          allEvents.push(...parseIcsText(text, color));
+          allEvents.push(...parseIcsText(await resp.text(), color));
         } catch (err) {
           try {
             const proxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
             const resp2 = await fetch(proxy);
-            if (resp2.ok) {
-              const text2 = await resp2.text();
-              allEvents.push(...parseIcsText(text2, color));
-            }
+            if (resp2.ok) allEvents.push(...parseIcsText(await resp2.text(), color));
           } catch (e2) {
             console.warn("Could not load ICS:", url, e2);
           }
         }
       }
-
-      if (allEvents.length === 0) {
-        document.getElementById("sync-status").textContent = "Sync failed (showing sample)";
-        return getSampleEvents();
-      }
-      document.getElementById("sync-status").textContent = `Synced ${urls.length} calendar(s)`;
-      return allEvents;
+      return allEvents.length ? allEvents : getSampleEvents();
     }
 
     function autoFitDayEvents(card) {
@@ -801,7 +955,6 @@
         const key = formatDateKey(d);
         const card = document.createElement("div");
         card.className = "day-card" + (i === 0 ? " is-today" : "");
-
         const dayLabel =
           i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString("en-US", { weekday: "short", month: "short" });
 
@@ -816,7 +969,7 @@
         const list = card.querySelector(".events-list");
         const dayEvents = (byDate[key] || []).sort((a, b) => (a.sortMin ?? 0) - (b.sortMin ?? 0));
 
-        if (dayEvents.length === 0) {
+        if (!dayEvents.length) {
           list.innerHTML = `<div class="no-events">No events</div>`;
         } else {
           for (const ev of dayEvents) {
@@ -871,10 +1024,18 @@
       }
     }
 
+    function toggleBgFields() {
+      const mode = document.getElementById("opt-bg-mode").value;
+      document.getElementById("wrap-yt-url").style.display = mode === "youtube" ? "flex" : "none";
+      document.getElementById("wrap-yt-quality").style.display = mode === "youtube" ? "flex" : "none";
+      document.getElementById("wrap-custom-photos").style.display = mode === "custom_photos" ? "flex" : "none";
+    }
+
     function populateSettingsForm(s) {
-      document.getElementById("opt-yt-enabled").checked = s.ytEnabled;
-      document.getElementById("opt-yt-url").value = s.ytUrl;
-      document.getElementById("opt-yt-quality").value = s.ytQuality || "1080";
+      document.getElementById("opt-bg-mode").value = s.bgMode || "youtube";
+      document.getElementById("opt-yt-url").value = s.ytUrl || "";
+      document.getElementById("opt-yt-quality").value = s.ytQuality || "720";
+      document.getElementById("opt-custom-photos").value = s.customPhotos || "";
       document.getElementById("opt-overlay").value = s.overlay;
       document.getElementById("lbl-overlay").textContent = `${s.overlay}%`;
       document.getElementById("opt-card").value = s.cardAlpha;
@@ -884,31 +1045,71 @@
       document.getElementById("opt-density").value = s.density;
       document.getElementById("opt-margin").value = s.safeMargin;
       document.getElementById("lbl-margin").textContent = `${s.safeMargin}px`;
-      document.getElementById("opt-ics").value = s.icsUrls;
+      document.getElementById("opt-auto-hide").checked = !!s.autoHideControls;
+      document.getElementById("opt-night-dim").checked = !!s.nightDim;
+      document.getElementById("opt-ics").value = s.icsUrls || "";
+      toggleBgFields();
     }
 
-    let settings = loadSettings();
-    applyVisualSettings(settings);
-    populateSettingsForm(settings);
-    loadYouTubeBackground(settings);
-    updateClock();
-    setInterval(updateClock, 15000);
-    loadWeather();
-    fetchAllCalendars(settings).then(renderGrid);
+    function readFormSettings() {
+      return {
+        bgMode: document.getElementById("opt-bg-mode").value,
+        ytUrl: document.getElementById("opt-yt-url").value.trim(),
+        ytQuality: document.getElementById("opt-yt-quality").value,
+        customPhotos: document.getElementById("opt-custom-photos").value.trim(),
+        photoIntervalSec: 45,
+        overlay: parseInt(document.getElementById("opt-overlay").value, 10),
+        cardAlpha: parseInt(document.getElementById("opt-card").value, 10),
+        fontSize: parseFloat(document.getElementById("opt-font").value),
+        density: document.getElementById("opt-density").value,
+        safeMargin: parseInt(document.getElementById("opt-margin").value, 10),
+        autoHideControls: document.getElementById("opt-auto-hide").checked,
+        nightDim: document.getElementById("opt-night-dim").checked,
+        icsUrls: document.getElementById("opt-ics").value.trim()
+      };
+    }
+
+    // Boot
+    (async function init() {
+      settings = await loadGlobalConfigAndSettings();
+      applyVisualSettings(settings);
+      populateSettingsForm(settings);
+      applyBackground(settings);
+      updateClock();
+      setInterval(updateClock, 15000);
+      loadWeather();
+      fetchAllCalendars(settings).then(renderGrid);
+    })();
 
     setInterval(() => {
       fetchAllCalendars(settings).then(renderGrid);
       loadWeather();
     }, 15 * 60 * 1000);
 
+    window.addEventListener("resize", () => {
+      if (settings.bgMode === "youtube") scaleIframeCover(settings.ytQuality || "720");
+    });
+
+    let mouseHideTimer = null;
+    window.addEventListener("mousemove", () => {
+      document.body.classList.add("mouse-active");
+      clearTimeout(mouseHideTimer);
+      mouseHideTimer = setTimeout(() => document.body.classList.remove("mouse-active"), 2500);
+    });
+
     const drawer = document.getElementById("settings-drawer");
     document.getElementById("btn-settings").addEventListener("click", () => drawer.classList.add("open"));
     document.getElementById("btn-close-settings").addEventListener("click", () => drawer.classList.remove("open"));
-    document.getElementById("btn-refresh").addEventListener("click", () => {
-      fetchAllCalendars(settings).then(renderGrid);
+    document.getElementById("btn-refresh").addEventListener("click", async () => {
+      settings = await loadGlobalConfigAndSettings();
+      applyVisualSettings(settings);
+      populateSettingsForm(settings);
+      applyBackground(settings);
       loadWeather();
+      fetchAllCalendars(settings).then(renderGrid);
     });
 
+    document.getElementById("opt-bg-mode").addEventListener("change", toggleBgFields);
     ["opt-overlay", "opt-card", "opt-font", "opt-margin"].forEach((id) => {
       document.getElementById(id).addEventListener("input", (e) => {
         const val = e.target.value;
@@ -920,31 +1121,22 @@
     });
 
     document.getElementById("btn-save-settings").addEventListener("click", () => {
-      settings = {
-        ytEnabled: document.getElementById("opt-yt-enabled").checked,
-        ytUrl: document.getElementById("opt-yt-url").value.trim(),
-        ytQuality: document.getElementById("opt-yt-quality").value,
-        overlay: parseInt(document.getElementById("opt-overlay").value, 10),
-        cardAlpha: parseInt(document.getElementById("opt-card").value, 10),
-        fontSize: parseFloat(document.getElementById("opt-font").value),
-        density: document.getElementById("opt-density").value,
-        safeMargin: parseInt(document.getElementById("opt-margin").value, 10),
-        icsUrls: document.getElementById("opt-ics").value.trim()
-      };
-      saveSettings(settings);
+      settings = readFormSettings();
+      saveLocalSettings(settings);
       applyVisualSettings(settings);
-      loadYouTubeBackground(settings);
+      applyBackground(settings);
       fetchAllCalendars(settings).then(renderGrid);
       drawer.classList.remove("open");
     });
 
-    document.getElementById("btn-reset-settings").addEventListener("click", () => {
-      settings = { ...DEFAULT_SETTINGS };
-      saveSettings(settings);
-      populateSettingsForm(settings);
-      applyVisualSettings(settings);
-      loadYouTubeBackground(settings);
-      fetchAllCalendars(settings).then(renderGrid);
+    document.getElementById("btn-export-config").addEventListener("click", () => {
+      const cfg = readFormSettings();
+      const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "config.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
     });
   </script>
 </body>
