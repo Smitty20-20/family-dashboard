@@ -13,6 +13,7 @@
       --event-pad-y: 3px;
       --event-pad-x: 6px;
       --event-gap: 3px;
+      --score-font-size: 9.5px;
     }
 
     * {
@@ -187,13 +188,13 @@
     }
 
     .up-match {
-      font-size: 9.5px;
+      font-size: var(--score-font-size);
       font-weight: 700;
       color: #ffffff;
     }
 
     .up-when {
-      font-size: 8.5px;
+      font-size: calc(var(--score-font-size) - 1px);
       font-weight: 500;
       color: #cbd5e1;
     }
@@ -476,7 +477,7 @@
     }
 
     .result-line {
-      font-size: 11px;
+      font-size: calc(var(--score-font-size) + 1.5px);
       font-weight: 600;
       color: #ffffff;
       white-space: nowrap;
@@ -786,6 +787,11 @@
     </div>
 
     <div class="field">
+      <label>Scores / Ticker Font Size <span id="lbl-score-font">9.5px</span></label>
+      <input type="range" id="opt-score-font" min="7.5" max="15" step="0.5" value="9.5" />
+    </div>
+
+    <div class="field">
       <label for="opt-density">Event Spacing / Density</label>
       <select id="opt-density">
         <option value="ultra">Ultra Compact</option>
@@ -836,6 +842,7 @@
       overlay: 22,
       cardAlpha: 0,
       fontSize: 10.5,
+      scoreFontSize: 9.5,
       density: "compact",
       safeMargin: 14,
       autoHideControls: false,
@@ -1061,6 +1068,7 @@
       const root = document.documentElement;
       root.style.setProperty("--card-alpha", (s.cardAlpha / 100).toFixed(2));
       root.style.setProperty("--event-font-size", `${s.fontSize}px`);
+      root.style.setProperty("--score-font-size", `${s.scoreFontSize || 9.5}px`);
       root.style.setProperty("--safe-margin", `${s.safeMargin}px`);
 
       if (s.density === "ultra") {
@@ -1610,6 +1618,9 @@
       document.getElementById("lbl-card").textContent = `${s.cardAlpha}%`;
       document.getElementById("opt-font").value = s.fontSize;
       document.getElementById("lbl-font").textContent = `${s.fontSize}px`;
+      const sf = s.scoreFontSize || 9.5;
+      document.getElementById("opt-score-font").value = sf;
+      document.getElementById("lbl-score-font").textContent = `${sf}px`;
       document.getElementById("opt-density").value = s.density;
       document.getElementById("opt-margin").value = s.safeMargin;
       document.getElementById("lbl-margin").textContent = `${s.safeMargin}px`;
@@ -1632,6 +1643,7 @@
         overlay: parseInt(document.getElementById("opt-overlay").value, 10),
         cardAlpha: parseInt(document.getElementById("opt-card").value, 10),
         fontSize: parseFloat(document.getElementById("opt-font").value),
+        scoreFontSize: parseFloat(document.getElementById("opt-score-font").value),
         density: document.getElementById("opt-density").value,
         safeMargin: parseInt(document.getElementById("opt-margin").value, 10),
         autoHideControls: document.getElementById("opt-auto-hide").checked,
@@ -1662,6 +1674,28 @@
       if (settings.showSp500 !== false) loadSP500();
       if (settings.showUpcoming !== false || settings.showResults !== false) loadSportsPanels();
     }, 3 * 60 * 1000);
+
+    // YouTube Watchdog: checks every 30s and automatically restarts/rebuilds if playback stalls or drops
+    setInterval(() => {
+      if (settings.bgMode !== "youtube" || !ytPlayer || !ytPlayer.getPlayerState) return;
+      try {
+        const state = ytPlayer.getPlayerState();
+        // 1 = PLAYING, 3 = BUFFERING. Anything else (-1 unstarted, 0 ended, 2 paused, 5 cued) -> kick it back on
+        if (state !== 1 && state !== 3) {
+          ytPlayer.mute();
+          ytPlayer.playVideo();
+        }
+      } catch (e) {
+        if (currentVideoId && window.YT && YT.Player) {
+          initYtPlayer(currentVideoId, settings.ytQuality || "720");
+        }
+      }
+    }, 30 * 1000);
+
+    // Safety net: full page reload every 4 hours to clear GeckoView/Chromecast hardware decoder memory
+    setTimeout(() => {
+      window.location.reload();
+    }, 4 * 60 * 60 * 1000);
 
     window.addEventListener("resize", () => {
       if (settings.bgMode === "youtube") scaleIframeCover(settings.ytQuality || "720");
@@ -1699,12 +1733,13 @@
     });
 
     document.getElementById("opt-bg-mode").addEventListener("change", toggleBgFields);
-    ["opt-overlay", "opt-card", "opt-font", "opt-margin"].forEach((id) => {
+    ["opt-overlay", "opt-card", "opt-font", "opt-score-font", "opt-margin"].forEach((id) => {
       document.getElementById(id).addEventListener("input", (e) => {
         const val = e.target.value;
         if (id === "opt-overlay") document.getElementById("lbl-overlay").textContent = `${val}%`;
         if (id === "opt-card") document.getElementById("lbl-card").textContent = `${val}%`;
         if (id === "opt-font") document.getElementById("lbl-font").textContent = `${val}px`;
+        if (id === "opt-score-font") document.getElementById("lbl-score-font").textContent = `${val}px`;
         if (id === "opt-margin") document.getElementById("lbl-margin").textContent = `${val}px`;
       });
     });
