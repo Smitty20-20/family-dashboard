@@ -105,12 +105,12 @@
       transform: translateZ(0);
     }
 
-    /* Top Header: Title/Clock | Wide Upcoming Games Strip | Buttons */
+    /* Top Header: Title/Clock | Stacked All-Visible Upcoming Games Grid | Buttons */
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
       padding: 6px 14px;
       border-radius: 10px;
       background: rgba(10, 14, 22, var(--card-alpha)) !important;
@@ -126,7 +126,7 @@
     }
 
     .title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 700;
       letter-spacing: 0.2px;
       line-height: 1.15;
@@ -135,7 +135,7 @@
     }
 
     .clock {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 500;
       color: #cbd5e1;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
@@ -149,16 +149,16 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 4px 12px;
+      padding: 4px 10px;
       border-radius: 8px;
-      background: rgba(15, 23, 42, 0.36);
+      background: rgba(15, 23, 42, 0.38);
       border: 1px solid rgba(255, 255, 255, 0.18);
       overflow: hidden;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
     }
 
     .upcoming-label {
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 800;
       letter-spacing: 0.6px;
       color: #7dd3fc;
@@ -166,50 +166,42 @@
       margin-bottom: 3px;
     }
 
+    /* Multi-row compact grid so every upcoming game is visible with NO scrolling */
     #upcoming-games-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
-      white-space: nowrap;
-    }
-
-    #upcoming-games-row::-webkit-scrollbar {
-      display: none;
+      gap: 4px 10px;
     }
 
     .upcoming-item {
-      display: flex;
-      flex-direction: column;
-      padding: 0 11px;
-      border-left: 1px solid rgba(255, 255, 255, 0.2);
-      flex-shrink: 0;
-    }
-
-    .upcoming-item:first-child {
-      padding-left: 0;
-      border-left: none;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-left: 2px solid #38bdf8;
+      white-space: nowrap;
+      line-height: 1.2;
     }
 
     .up-match {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 700;
       color: #ffffff;
-      line-height: 1.2;
     }
 
     .up-when {
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 500;
       color: #cbd5e1;
-      line-height: 1.2;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
       transition: opacity 0.35s ease;
     }
@@ -229,8 +221,8 @@
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.35);
       border-radius: 6px;
-      padding: 5px 11px;
-      font-size: 12px;
+      padding: 5px 10px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -399,18 +391,35 @@
       justify-content: center;
       padding: 4px 10px;
       border-radius: 7px;
-      background: rgba(15, 23, 42, 0.36);
+      background: rgba(15, 23, 42, 0.38);
       border: 1px solid rgba(255, 255, 255, 0.18);
       flex-shrink: 0;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
     }
 
     .market-label {
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 800;
       letter-spacing: 0.5px;
       color: #94a3b8;
       text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .market-badge {
+      font-size: 8px;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: rgba(148, 163, 184, 0.28);
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    .market-badge.live {
+      background: rgba(74, 222, 128, 0.28);
+      color: #4ade80;
     }
 
     .market-row {
@@ -442,7 +451,7 @@
       justify-content: center;
       padding: 4px 10px;
       border-radius: 7px;
-      background: rgba(15, 23, 42, 0.36);
+      background: rgba(15, 23, 42, 0.38);
       border: 1px solid rgba(255, 255, 255, 0.18);
       overflow: hidden;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
@@ -467,7 +476,7 @@
     }
 
     .result-line {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: #ffffff;
       white-space: nowrap;
@@ -479,11 +488,11 @@
       display: inline-block;
       background: #ef4444;
       color: #fff;
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 4px;
-      margin-right: 6px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-right: 5px;
       letter-spacing: 0.4px;
     }
 
@@ -491,11 +500,11 @@
       display: inline-block;
       background: rgba(148, 163, 184, 0.38);
       color: #e2e8f0;
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 4px;
-      margin-right: 6px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-right: 5px;
     }
 
     .forecast-strip {
@@ -676,7 +685,10 @@
 
       <div id="center-hub">
         <div class="market-pill" id="sp500-box">
-          <div class="market-label">S&amp;P 500</div>
+          <div class="market-label">
+            <span>S&amp;P 500</span>
+            <span class="market-badge" id="sp-badge">CLOSE</span>
+          </div>
           <div class="market-row">
             <span class="market-val" id="sp-price">--</span>
             <span class="market-chg" id="sp-chg">--</span>
@@ -862,15 +874,14 @@
       "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#fb923c"
     ];
 
-    // Fetch each team's full schedule endpoint so the NEXT upcoming game (like MSU vs Penn on 12/29) is always found
     const TEAM_SCHEDULES = [
       { label: "MSU FB", url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/127/schedule" },
       { label: "MSU MBB", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams/127/schedule" },
-      { label: "MSU HOCKEY", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/mens-college-hockey/teams/127/schedule" },
+      { label: "MSU HK", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/mens-college-hockey/teams/127/schedule" },
       { label: "IOWA FB", url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/2294/schedule" },
       { label: "IOWA MBB", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams/2294/schedule" },
       { label: "LIONS", url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/8/schedule" },
-      { label: "RED WINGS", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams/17/schedule" },
+      { label: "WINGS", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams/17/schedule" },
       { label: "PISTONS", url: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/8/schedule" },
       { label: "TIGERS", url: "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/teams/6/schedule" },
       { label: "CHELSEA", url: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams/363/schedule" }
@@ -1104,7 +1115,7 @@
       updateOverlayForNightMode();
     }
 
-    async function fetchJsonWithProxy(url) {
+    async function fetchTextWithProxy(url) {
       const proxies = [
         () => url,
         () => `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
@@ -1113,34 +1124,109 @@
       for (const makeUrl of proxies) {
         try {
           const resp = await fetch(makeUrl());
-          if (resp.ok) return await resp.json();
+          if (resp.ok) return await resp.text();
         } catch (e) {}
       }
       return null;
     }
 
-    async function loadSP500() {
-      const priceEl = document.getElementById("sp-price");
-      const chgEl = document.getElementById("sp-chg");
-      const targetUrl = "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&range=2d";
-      const data = await fetchJsonWithProxy(targetUrl);
-      const meta = data?.chart?.result?.[0]?.meta;
-      if (meta && meta.regularMarketPrice) {
-        const price = meta.regularMarketPrice;
-        const prev = meta.chartPreviousClose || meta.previousClose || price;
-        const diff = price - prev;
-        const pct = prev ? (diff / prev) * 100 : 0;
-        const sign = diff >= 0 ? "+" : "";
-        priceEl.textContent = price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        chgEl.textContent = `${sign}${pct.toFixed(2)}%`;
-        chgEl.className = "market-chg " + (diff >= 0 ? "up" : "down");
-      } else {
-        priceEl.textContent = "Market closed";
-        chgEl.textContent = "";
+    async function fetchJsonWithProxy(url) {
+      const txt = await fetchTextWithProxy(url);
+      if (!txt) return null;
+      try {
+        return JSON.parse(txt);
+      } catch (e) {
+        return null;
       }
     }
 
-    // Fetch each team's full season schedule so the NEXT game and most recent LIVE/FINAL are always found
+    // Determine if US Eastern regular market hours (Mon-Fri 9:30 AM - 4:00 PM ET)
+    function isMarketOpenNow() {
+      try {
+        const nowEt = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+        const day = nowEt.getDay();
+        if (day === 0 || day === 6) return false;
+        const mins = nowEt.getHours() * 60 + nowEt.getMinutes();
+        return mins >= 570 && mins < 960; // 9:30 to 16:00 ET
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // S&P 500: ALWAYS displays the last close (when closed) or live value (during trading hours)
+    async function loadSP500() {
+      const priceEl = document.getElementById("sp-price");
+      const chgEl = document.getElementById("sp-chg");
+      const badgeEl = document.getElementById("sp-badge");
+
+      const liveNow = isMarketOpenNow();
+      badgeEl.textContent = liveNow ? "LIVE" : "CLOSE";
+      badgeEl.className = "market-badge" + (liveNow ? " live" : "");
+
+      const targetUrl = "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&range=5d";
+      const data = await fetchJsonWithProxy(targetUrl);
+      const result = data?.chart?.result?.[0];
+      const meta = result?.meta;
+
+      let price = meta?.regularMarketPrice;
+      let prev = meta?.chartPreviousClose || meta?.previousClose;
+
+      if (!price && result?.indicators?.quote?.[0]?.close) {
+        const closes = result.indicators.quote[0].close.filter((v) => typeof v === "number");
+        if (closes.length >= 1) {
+          price = closes[closes.length - 1];
+          prev = closes.length >= 2 ? closes[closes.length - 2] : price;
+        }
+      }
+
+      if (typeof price === "number") {
+        // Save last known good close to localStorage so it never blanks out
+        localStorage.setItem("sp500_last_good", JSON.stringify({ price, prev: prev || price }));
+        renderSP500(price, prev || price);
+        return;
+      }
+
+      // Fallback to Stooq CSV (free, no key)
+      const stooqCsv = await fetchTextWithProxy("https://stooq.com/q/d/l/?s=%5Espx&i=d");
+      if (stooqCsv) {
+        const lines = stooqCsv.trim().split(/\r?\n/).filter(Boolean);
+        if (lines.length >= 3) {
+          const lastCols = lines[lines.length - 1].split(",");
+          const prevCols = lines[lines.length - 2].split(",");
+          const p = parseFloat(lastCols[4]);
+          const pv = parseFloat(prevCols[4]);
+          if (!isNaN(p)) {
+            localStorage.setItem("sp500_last_good", JSON.stringify({ price: p, prev: isNaN(pv) ? p : pv }));
+            renderSP500(p, isNaN(pv) ? p : pv);
+            return;
+          }
+        }
+      }
+
+      // Final fallback: last cached close value so it NEVER shows "Market closed" text without a number
+      try {
+        const cached = JSON.parse(localStorage.getItem("sp500_last_good") || "null");
+        if (cached && typeof cached.price === "number") {
+          renderSP500(cached.price, cached.prev || cached.price);
+          return;
+        }
+      } catch (e) {}
+
+      priceEl.textContent = "--";
+      chgEl.textContent = "";
+    }
+
+    function renderSP500(price, prev) {
+      const priceEl = document.getElementById("sp-price");
+      const chgEl = document.getElementById("sp-chg");
+      const diff = price - prev;
+      const pct = prev ? (diff / prev) * 100 : 0;
+      const sign = diff >= 0 ? "+" : "";
+      priceEl.textContent = price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      chgEl.textContent = `${sign}${pct.toFixed(2)}%`;
+      chgEl.className = "market-chg " + (diff >= 0 ? "up" : "down");
+    }
+
     async function fetchTeamSchedule(team) {
       const json = await fetchJsonWithProxy(team.url);
       const events = json?.events || [];
@@ -1167,12 +1253,11 @@
           homeScore,
           timeMs: dt.getTime(),
           whenShort: dt.toLocaleString("en-US", {
-            weekday: "short",
-            month: "short",
+            month: "numeric",
             day: "numeric",
             hour: "numeric",
             minute: "2-digit"
-          })
+          }).replace(":00", "")
         };
       };
 
@@ -1189,7 +1274,7 @@
     async function loadSportsPanels() {
       const results = await Promise.all(TEAM_SCHEDULES.map(fetchTeamSchedule));
 
-      // TOP BAR: Next upcoming game for EACH team, sorted soonest first
+      // TOP BAR: Show ALL upcoming games wrapped neatly with NO scrolling needed
       const upcoming = results
         .map((r) => r.next)
         .filter(Boolean)
@@ -1203,7 +1288,7 @@
           .map(
             (g) => `
           <div class="upcoming-item">
-            <span class="up-match">${g.label}: ${g.awayAbbr} @ ${g.homeAbbr}</span>
+            <span class="up-match">${g.label}: ${g.awayAbbr}@${g.homeAbbr}</span>
             <span class="up-when">${g.whenShort}</span>
           </div>`
           )
