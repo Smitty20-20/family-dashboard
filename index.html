@@ -907,12 +907,6 @@
     let pendingYtConfig = null;
     let lastYtTime = -1;
     let stallStrikeCount = 0;
-    let rebuildCount = 0;
-    const BACKUP_VIDEO_IDS = [
-      "LXb3EKWsInQ", // Costa Rica 4K scenic loop
-      "ysz5S6PUM-U", // Nature/ambient fallback
-      "aqz-KE-bpKQ"  // Big Buck Bunny 60fps fallback
-    ];
 
     // Load YouTube IFrame API once
     (function loadYtApi() {
@@ -1715,16 +1709,11 @@
           } catch (e) {}
         }
 
-        // After 3 consecutive stalled checks (~90s), tear down and rebuild the player
-        if (stallStrikeCount >= 3) {
-          rebuildCount += 1;
-          let targetVid = currentVideoId;
-          if (rebuildCount % 2 === 0) {
-            const idx = BACKUP_VIDEO_IDS.indexOf(currentVideoId);
-            targetVid = BACKUP_VIDEO_IDS[(idx + 1) % BACKUP_VIDEO_IDS.length];
-            currentVideoId = targetVid;
-          }
-          initYtPlayer(targetVid, settings.ytQuality || "720");
+        // After 6 consecutive stalled checks (~3 min), rebuild ONLY the configured video
+        if (stallStrikeCount >= 6) {
+          const configuredVid = extractYouTubeId(settings.ytUrl) || currentVideoId;
+          currentVideoId = configuredVid;
+          initYtPlayer(configuredVid, settings.ytQuality || "720");
         }
       } catch (e) {
         initYtPlayer(currentVideoId, settings.ytQuality || "720");
