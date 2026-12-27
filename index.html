@@ -4,1231 +4,940 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smithmier Family Dashboard</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
   <style>
     :root {
-      --safe-margin: 24px;
-      --overlay-opacity: 0.58;
+      --safe-margin: 14px;
+      --overlay-alpha: 0.22;
+      --card-alpha: 0.30;
       --event-font-size: 10.5px;
-      --event-time-size: 8.5px;
-      --event-pad-y: 2px;
-      --event-pad-x: 5px;
+      --event-pad-y: 3px;
+      --event-pad-x: 6px;
       --event-gap: 3px;
     }
 
     * {
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
 
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100vh;
       overflow: hidden;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #0b1120;
+      background: transparent !important;
       color: #f8fafc;
-      user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Full-bleed Ambient Fallback Background */
-    @keyframes ambientShift {
+    /* Fallback ambient gradient when YT is off or loading */
+    #ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      background: linear-gradient(125deg, #0f172a, #1e293b, #0c4a6e, #1e1b4b);
+      background-size: 300% 300%;
+      animation: gradientShift 20s ease infinite;
+    }
+
+    @keyframes gradientShift {
       0% { background-position: 0% 50%; }
       50% { background-position: 100% 50%; }
       100% { background-position: 0% 50%; }
     }
 
-    #ambient-bg {
+    /* Full-screen YouTube background wrapper (object-fit: cover equivalent) */
+    #yt-bg-wrap {
       position: fixed;
       inset: 0;
-      z-index: 0;
-      background: linear-gradient(125deg, #0f172a 0%, #1e293b 25%, #0c4a6e 50%, #1e1b4b 75%, #0f172a 100%);
-      background-size: 400% 400%;
-      animation: ambientShift 24s ease infinite;
-    }
-
-    /* YouTube Video Cover Layer */
-    #yt-wrapper {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
+      z-index: -2;
       overflow: hidden;
       pointer-events: none;
-      opacity: 0;
-      transition: opacity 1.2s ease;
+      background: transparent;
     }
 
-    #yt-wrapper.active {
-      opacity: 1;
+    #yt-bg-wrap iframe,
+    #yt-player {
+      position: absolute !important;
+      top: 50% !important;
+      left: 50% !important;
+      width: 100vw !important;
+      height: 56.25vw !important; /* 16:9 ratio */
+      min-width: 177.78vh !important; /* 16:9 inverse */
+      min-height: 100vh !important;
+      transform: translate(-50%, -50%) !important;
+      border: 0 !important;
+      pointer-events: none !important;
     }
 
-    #yt-player-container {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 100vw;
-      height: 56.25vw; /* 16:9 */
-      min-height: 100vh;
-      min-width: 177.77vh; /* 16:9 */
-      transform: translate(-50%, -50%) scale(1.06);
-      pointer-events: none;
-    }
-
-    /* Dark Translucent Scrim for Crisp Readability */
+    /* Adjustable dark tint overlay */
     #bg-overlay {
       position: fixed;
       inset: 0;
-      z-index: 2;
-      background: linear-gradient(
-        180deg,
-        rgba(9, 13, 22, var(--overlay-opacity)) 0%,
-        rgba(9, 13, 22, calc(var(--overlay-opacity) * 0.85)) 50%,
-        rgba(9, 13, 22, calc(var(--overlay-opacity) + 0.14)) 100%
-      );
+      z-index: -1;
+      background: rgba(0, 0, 0, var(--overlay-alpha));
       pointer-events: none;
+      transition: background 0.2s ease;
     }
 
-    /* Main Dashboard Shell with TV Safe-Zone Margin */
-    #app-shell {
+    /* Main transparent dashboard shell */
+    #dashboard {
       position: relative;
-      z-index: 10;
+      z-index: 1;
       width: 100vw;
       height: 100vh;
       padding: var(--safe-margin);
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      overflow: hidden;
+      gap: 8px;
+      background: transparent !important;
     }
 
-    /* Glassmorphism Panels */
-    .glass-panel {
-      background: rgba(15, 23, 42, 0.48);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
-    }
-
-    .day-card {
-      background: rgba(15, 23, 42, 0.44);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      transition: border-color 0.25s ease, background-color 0.25s ease;
+    /* Top Header */
+    header {
       display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-    }
-
-    .day-card.today {
-      background: rgba(30, 41, 59, 0.62);
-      border: 1.5px solid rgba(56, 189, 248, 0.85);
-      box-shadow: 0 0 22px rgba(56, 189, 248, 0.22), inset 0 0 18px rgba(56, 189, 248, 0.08);
-    }
-
-    .day-events {
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      gap: var(--event-gap);
-      flex: 1;
-      min-height: 0;
-    }
-
-    /* Event Pill Badges */
-    .event-pill {
-      border-left: 3px solid transparent;
-      background: rgba(255, 255, 255, 0.08);
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(10, 14, 22, var(--card-alpha)) !important;
       backdrop-filter: blur(4px);
-      padding: var(--event-pad-y) var(--event-pad-x);
-      line-height: 1.15;
+      -webkit-backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       flex-shrink: 0;
     }
 
-    .event-pill .ev-time {
-      font-size: var(--event-time-size);
-      line-height: 1.1;
-      opacity: 0.88;
+    .brand-group {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
     }
 
-    .event-pill .ev-title {
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .clock {
+      font-size: 15px;
+      font-weight: 500;
+      color: #e2e8f0;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      color: #cbd5e1;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 6px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    .btn-primary {
+      background: rgba(56, 189, 248, 0.85);
+      border-color: rgba(125, 211, 252, 0.9);
+      color: #082f49;
+    }
+
+    .btn-primary:hover {
+      background: rgba(56, 189, 248, 1);
+    }
+
+    /* 2-Row 14-Day Rolling Grid */
+    #calendar-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      background: transparent !important;
+    }
+
+    .day-card {
+      background: rgba(10, 14, 22, var(--card-alpha)) !important;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .day-card.is-today {
+      border-color: rgba(56, 189, 248, 0.85);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .day-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+      padding-bottom: 3px;
+      margin-bottom: 5px;
+      flex-shrink: 0;
+    }
+
+    .day-num {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    .day-card.is-today .day-num {
+      color: #7dd3fc;
+    }
+
+    .day-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #e2e8f0;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-left: 4px;
+    }
+
+    .events-list {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--event-gap);
+      overflow: hidden;
+    }
+
+    .event-pill {
+      padding: var(--event-pad-y) var(--event-pad-x);
+      border-radius: 5px;
+      border-left: 3px solid var(--ev-color, #38bdf8);
+      background: rgba(15, 23, 42, 0.45);
       font-size: var(--event-font-size);
-      line-height: 1.15;
-      white-space: normal;
-      word-break: break-word;
+      line-height: 1.22;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+      word-wrap: break-word;
+      overflow-wrap: break-word;
     }
 
-    /* Custom Scrollbar for Settings Drawer */
-    .drawer-scroll::-webkit-scrollbar {
-      width: 6px;
-    }
-    .drawer-scroll::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 9999px;
+    .event-time {
+      font-weight: 700;
+      color: #bae6fd;
+      margin-right: 4px;
+      white-space: nowrap;
     }
 
-    /* Subtle Pulse for Live Sync Dot */
-    @keyframes syncPulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.92); }
+    .event-title {
+      font-weight: 500;
     }
-    .sync-dot-live {
-      animation: syncPulse 2.8s ease-in-out infinite;
+
+    .no-events {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.45);
+      font-style: italic;
+      padding: 2px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Bottom Weather Bar */
+    #weather-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      border-radius: 10px;
+      background: rgba(10, 14, 22, var(--card-alpha)) !important;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+      gap: 16px;
+    }
+
+    .weather-current {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .temp-now {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    .weather-meta {
+      font-size: 11px;
+      color: #e2e8f0;
+      line-height: 1.3;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    }
+
+    .forecast-strip {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .forecast-day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 11px;
+      line-height: 1.25;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    }
+
+    .forecast-day .fc-name {
+      font-weight: 700;
+      color: #cbd5e1;
+      font-size: 10px;
+      letter-spacing: 0.4px;
+    }
+
+    .forecast-day .fc-icon {
+      font-size: 16px;
+      margin: 1px 0;
+    }
+
+    .forecast-day .fc-temps {
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .forecast-day .fc-low {
+      color: #94a3b8;
+      margin-left: 4px;
+    }
+
+    /* Slide-over Settings Drawer */
+    #settings-drawer {
+      position: fixed;
+      top: 0;
+      right: -380px;
+      width: 360px;
+      max-width: 92vw;
+      height: 100vh;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      z-index: 100;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      transition: right 0.25s ease;
+    }
+
+    #settings-drawer.open {
+      right: 0;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      padding-bottom: 10px;
+    }
+
+    .drawer-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .field input[type="text"],
+    .field textarea,
+    .field select {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 6px;
+      color: #fff;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .field textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .field input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .hint {
+      font-size: 10.5px;
+      color: #94a3b8;
+      line-height: 1.35;
     }
   </style>
 </head>
 <body>
-  <!-- Layer 0: Ambient Animated Gradient Fallback -->
+  <!-- Ambient fallback background -->
   <div id="ambient-bg"></div>
 
-  <!-- Layer 1: Full-Bleed Static Image (optional) -->
-  <div id="static-img-bg" class="fixed inset-0 z-[1] bg-cover bg-center opacity-0 transition-opacity duration-700 pointer-events-none"></div>
-
-  <!-- Layer 1: Full-Bleed YouTube Background -->
-  <div id="yt-wrapper">
-    <div id="yt-player-container">
-      <div id="yt-player"></div>
-    </div>
+  <!-- Full-screen YouTube background -->
+  <div id="yt-bg-wrap">
+    <div id="yt-player"></div>
   </div>
 
-  <!-- Layer 2: Dark Translucent Scrim -->
+  <!-- Adjustable dark overlay -->
   <div id="bg-overlay"></div>
 
-  <!-- Layer 10: Main Dashboard UI -->
-  <div id="app-shell">
-    <!-- Top Header Strip -->
-    <header class="glass-panel rounded-2xl px-5 py-2.5 flex items-center justify-between shrink-0">
-      <div class="flex items-center gap-5 min-w-0">
-        <!-- Time -->
-        <div class="flex items-baseline gap-1.5 shrink-0">
-          <span id="clock-time" class="text-3xl md:text-4xl font-bold tracking-tight text-white leading-none">8:41</span>
-          <span id="clock-ampm" class="text-sm font-semibold text-sky-300 uppercase tracking-wider">PM</span>
-        </div>
-
-        <div class="h-8 w-px bg-white/15 shrink-0"></div>
-
-        <!-- Date & Title -->
-        <div class="min-w-0">
-          <div class="flex items-center gap-2.5">
-            <h1 class="text-base md:text-lg font-semibold tracking-tight text-white truncate">Smithmier Family Dashboard</h1>
-          </div>
-          <p id="clock-date" class="text-xs md:text-sm text-slate-300 font-medium leading-tight">Saturday, Dec 26, 2026</p>
-        </div>
+  <!-- Main Dashboard -->
+  <div id="dashboard">
+    <header>
+      <div class="brand-group">
+        <div class="title">Smithmier Family Dashboard</div>
+        <div class="clock" id="live-clock">--:--</div>
       </div>
-
-      <!-- Right Action Controls -->
-      <div class="flex items-center gap-3 shrink-0">
-        <!-- Live Status Pill -->
-        <div class="hidden sm:flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-3 py-1.5">
-          <span id="sync-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 sync-dot-live"></span>
-          <span id="sync-status-text" class="text-xs font-medium text-slate-200">Demo Mode</span>
-        </div>
-
-        <!-- Refresh Button -->
-        <button
-          id="btn-refresh"
-          title="Refresh Calendars & Weather"
-          class="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 active:scale-95 border border-white/10 text-slate-200 transition cursor-pointer"
-        >
-          <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-        </button>
-
-        <!-- Settings Drawer Button -->
-        <button
-          id="btn-settings"
-          title="Dashboard Settings & Google Calendar Sync"
-          class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 text-white transition flex items-center gap-2 cursor-pointer"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span class="hidden md:inline text-xs font-semibold">Settings</span>
-        </button>
+      <div class="header-actions">
+        <span class="status-pill" id="sync-status">Sample schedule</span>
+        <button class="btn" id="btn-refresh" title="Refresh calendars & weather">Refresh</button>
+        <button class="btn" id="btn-settings">Settings</button>
       </div>
     </header>
 
-    <!-- Main Calendar Area: 2-Row Rolling 14-Day Grid -->
-    <main id="calendar-grid" class="flex-1 grid grid-cols-7 grid-rows-2 gap-2.5 min-h-0">
-      <!-- Populated dynamically via JS -->
-    </main>
+    <main id="calendar-grid"></main>
 
-    <!-- Bottom Weather Forecast Bar -->
-    <footer class="glass-panel rounded-2xl px-5 py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-4 shrink-0">
-      <!-- Left: Current Huntsville Conditions -->
-      <div class="flex items-center gap-4">
-        <div id="weather-current-icon" class="w-11 h-11 flex items-center justify-center text-amber-300 shrink-0">
-          <!-- SVG Weather Icon -->
-        </div>
-        <div class="flex items-baseline gap-2">
-          <span id="weather-current-temp" class="text-3xl font-bold tracking-tight text-white leading-none">43°</span>
-          <div class="flex flex-col">
-            <span class="text-xs font-semibold text-white">Huntsville, AL</span>
-            <span id="weather-current-desc" class="text-[11px] text-slate-300 leading-tight">Partly Cloudy</span>
-          </div>
-        </div>
-
-        <div class="h-8 w-px bg-white/15 hidden sm:block"></div>
-
-        <div class="hidden sm:flex items-center gap-4 text-xs text-slate-300">
-          <div class="flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
-            </svg>
-            <span id="weather-wind">2 mph S</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-            <span id="weather-sun">↑ 6:50 AM &nbsp;↓ 4:50 PM</span>
-          </div>
+    <footer id="weather-bar">
+      <div class="weather-current">
+        <div class="temp-now" id="wx-temp">43°</div>
+        <div class="weather-meta">
+          <div id="wx-desc">Huntsville, AL</div>
+          <div id="wx-wind">2 mph S</div>
         </div>
       </div>
-
-      <!-- Right: 5-Day Forecast Strip -->
-      <div id="weather-forecast-strip" class="flex items-center gap-3 md:gap-5 overflow-x-auto">
-        <!-- Populated dynamically via JS -->
-      </div>
+      <div class="forecast-strip" id="wx-forecast"></div>
     </footer>
   </div>
 
-  <!-- Toast Notification (replaces alert/confirm) -->
-  <div id="toast" class="fixed bottom-20 right-6 z-50 hidden bg-slate-900/95 border border-sky-400/40 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-2xl backdrop-blur-md"></div>
-
-  <!-- Settings & Google Calendar Connector Drawer -->
-  <div id="settings-backdrop" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-250"></div>
-  <aside
-    id="settings-drawer"
-    class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-slate-900/95 border-l border-white/15 shadow-2xl backdrop-blur-xl transform translate-x-full transition-transform duration-300 flex flex-col"
-  >
-    <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
-      <div>
-        <h2 class="text-base font-bold text-white">Dashboard Settings</h2>
-        <p class="text-xs text-slate-400">Sync calendars, background & TV safe margins</p>
-      </div>
-      <button id="btn-close-settings" class="p-2 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
+  <!-- Settings Drawer -->
+  <aside id="settings-drawer">
+    <div class="drawer-header">
+      <h2>Dashboard Settings</h2>
+      <button class="btn" id="btn-close-settings">Close</button>
     </div>
 
-    <div class="flex-1 overflow-y-auto drawer-scroll p-5 space-y-6 text-sm">
-      <!-- 1. Google Calendar .ics Feeds Manager -->
-      <section class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">Google Calendar (.ics) Feeds</h3>
-          <button id="btn-add-feed" class="text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/30 px-2.5 py-1 rounded-lg transition cursor-pointer">
-            + Add Feed
-          </button>
-        </div>
-        <p class="text-xs text-slate-400 leading-relaxed">
-          Paste your secret iCal address from Google Calendar (<em>Settings &amp; sharing &rarr; Secret address in iCal format</em>). Feeds auto-refresh every 15 minutes.
-        </p>
-
-        <div id="feeds-list" class="space-y-3">
-          <!-- Dynamic Feed Inputs -->
-        </div>
-
-        <label class="flex items-center gap-2.5 pt-1 cursor-pointer">
-          <input id="toggle-cors-proxy" type="checkbox" class="w-4 h-4 rounded accent-sky-500" />
-          <span class="text-xs text-slate-300">Use CORS proxy fallback for private Google `.ics` links</span>
-        </label>
-
-        <div class="flex items-center justify-between bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">
-          <div>
-            <div class="text-xs font-semibold text-white">Show Sample Demo Events</div>
-            <div class="text-[11px] text-slate-400">Keep Smithmier sample schedule visible</div>
-          </div>
-          <input id="toggle-demo-mode" type="checkbox" class="w-4 h-4 accent-sky-500 cursor-pointer" />
-        </div>
-      </section>
-
-      <hr class="border-white/10" />
-
-      <!-- 2. Background Layer Controls -->
-      <section class="space-y-3">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">Background Layer</h3>
-
-        <div class="grid grid-cols-3 gap-2">
-          <button data-bg-mode="youtube" class="bg-mode-btn px-3 py-2 rounded-xl text-xs font-semibold border border-white/15 bg-white/5 text-slate-200 cursor-pointer transition">YouTube</button>
-          <button data-bg-mode="ambient" class="bg-mode-btn px-3 py-2 rounded-xl text-xs font-semibold border border-white/15 bg-white/5 text-slate-200 cursor-pointer transition">Ambient</button>
-          <button data-bg-mode="image" class="bg-mode-btn px-3 py-2 rounded-xl text-xs font-semibold border border-white/15 bg-white/5 text-slate-200 cursor-pointer transition">Image</button>
-        </div>
-
-        <!-- YouTube URL Input -->
-        <div id="yt-settings-group" class="space-y-2">
-          <label class="text-xs font-medium text-slate-300">YouTube Video URL or ID</label>
-          <div class="flex gap-2">
-            <input
-              id="input-yt-url"
-              type="text"
-              placeholder="e.g. https://youtu.be/LXb3EKWsInQ"
-              class="flex-1 bg-slate-800/80 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400"
-            />
-            <button id="btn-apply-yt" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold cursor-pointer transition">Apply</button>
-          </div>
-          <div class="flex items-center justify-between pt-1">
-            <span class="text-xs text-slate-300">Playback</span>
-            <div class="flex gap-2">
-              <button id="btn-yt-playpause" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white cursor-pointer">Pause</button>
-              <button id="btn-yt-mute" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white cursor-pointer">Muted</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Static Image URL Input -->
-        <div id="img-settings-group" class="space-y-2 hidden">
-          <label class="text-xs font-medium text-slate-300">Static Background Image URL</label>
-          <input
-            id="input-img-url"
-            type="text"
-            placeholder="https://images.unsplash.com/..."
-            class="w-full bg-slate-800/80 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400"
-          />
-        </div>
-
-        <!-- Overlay Darkness Slider -->
-        <div class="space-y-1.5 pt-1">
-          <div class="flex justify-between text-xs">
-            <span class="text-slate-300">Overlay Darkness</span>
-            <span id="label-overlay-opacity" class="text-sky-300 font-semibold">58%</span>
-          </div>
-          <input id="slider-overlay" type="range" min="0" max="85" value="58" class="w-full accent-sky-500 cursor-pointer" />
-        </div>
-      </section>
-
-      <hr class="border-white/10" />
-
-      <!-- 3. TV Safe-Zone Margin Slider -->
-      <section class="space-y-3">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">Agenda Density &amp; Readability</h3>
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-slate-300">Event Font Size</span>
-            <span id="label-event-font" class="text-sky-300 font-semibold">10.5px</span>
-          </div>
-          <input id="slider-event-font" type="range" min="8" max="14" step="0.5" value="10.5" class="w-full accent-sky-500 cursor-pointer" />
-        </div>
-        <div class="space-y-1.5">
-          <span class="text-xs text-slate-300">Event Spacing / Density</span>
-          <div class="grid grid-cols-3 gap-2">
-            <button data-density="ultra" class="density-btn px-2 py-1.5 rounded-xl text-[11px] font-semibold border border-white/15 bg-white/5 text-slate-200 cursor-pointer transition">Ultra</button>
-            <button data-density="compact" class="density-btn px-2 py-1.5 rounded-xl text-[11px] font-semibold border border-white/15 bg-white/5 text-slate-200 cursor-pointer transition">Compact</button>
-            <button data-density="normal" class="density-btn px-2 py-1.5 rounded-xl text-[11px] font-semibold border border-white/15 bg-white/5 text-slate-200 cursor-pointer transition">Normal</button>
-          </div>
-        </div>
-        <p class="text-[11px] text-slate-400">Busy days automatically shrink slightly so every event stays visible without scrolling.</p>
-      </section>
-
-      <hr class="border-white/10" />
-
-      <section class="space-y-3">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">TV Safe-Zone / Overscan Padding</h3>
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-slate-300">Outer Margin</span>
-            <span id="label-safe-margin" class="text-sky-300 font-semibold">24px</span>
-          </div>
-          <input id="slider-safe-margin" type="range" min="8" max="64" value="24" class="w-full accent-sky-500 cursor-pointer" />
-          <p class="text-[11px] text-slate-400">Increase if your kitchen monitor or Chromecast clips the edges.</p>
-        </div>
-      </section>
+    <div class="toggle-row">
+      <span>Enable YouTube Background</span>
+      <input type="checkbox" id="opt-yt-enabled" checked />
     </div>
 
-    <div class="p-4 border-t border-white/10 flex gap-2">
-      <button id="btn-save-settings" class="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs py-2.5 rounded-xl transition cursor-pointer">
-        Save &amp; Sync Now
-      </button>
+    <div class="field">
+      <label for="opt-yt-url">YouTube Background URL or Video ID</label>
+      <input type="text" id="opt-yt-url" placeholder="https://www.youtube.com/watch?v=..." />
+      <span class="hint">Uses an embed-friendly muted looping stream. Replace with any 4K nature/fireplace video that allows embedding.</span>
+    </div>
+
+    <div class="field">
+      <label>Overlay Darkness <span id="lbl-overlay">22%</span></label>
+      <input type="range" id="opt-overlay" min="0" max="80" step="2" value="22" />
+    </div>
+
+    <div class="field">
+      <label>Card Opacity (Transparency) <span id="lbl-card">30%</span></label>
+      <input type="range" id="opt-card" min="0" max="80" step="2" value="30" />
+      <span class="hint">Set to 0% for completely clear cards with thin borders over the video.</span>
+    </div>
+
+    <div class="field">
+      <label>Event Font Size <span id="lbl-font">10.5px</span></label>
+      <input type="range" id="opt-font" min="8" max="14" step="0.5" value="10.5" />
+    </div>
+
+    <div class="field">
+      <label for="opt-density">Event Spacing / Density</label>
+      <select id="opt-density">
+        <option value="ultra">Ultra Compact</option>
+        <option value="compact" selected>Compact</option>
+        <option value="normal">Normal</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>TV Safe-Zone Margin <span id="lbl-margin">14px</span></label>
+      <input type="range" id="opt-margin" min="0" max="40" step="2" value="14" />
+    </div>
+
+    <div class="field">
+      <label for="opt-ics">Google Calendar Private .ics URLs</label>
+      <textarea id="opt-ics" placeholder="Paste one private .ics URL per line..."></textarea>
+      <span class="hint">Leave blank to preview the built-in Smithmier family sample schedule.</span>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:6px;">
+      <button class="btn btn-primary" id="btn-save-settings" style="flex:1;">Save & Apply</button>
+      <button class="btn" id="btn-reset-settings">Reset</button>
     </div>
   </aside>
 
-  <!-- YouTube IFrame API -->
-  <script src="https://www.youtube.com/iframe_api"></script>
-
   <script>
-    // =========================================================================
-    // CONFIGURATION & STATE
-    // =========================================================================
-    const STORAGE_KEY = 'smithmier_dashboard_settings_v1';
-    const DEFAULT_YT_ID = 'LXb3EKWsInQ'; // 4K scenic Costa Rica nature fallback
-    const DEFAULT_IMAGE_URL = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80';
-
     const DEFAULT_SETTINGS = {
-      bgMode: 'youtube', // 'youtube' | 'ambient' | 'image'
-      ytVideoId: DEFAULT_YT_ID,
-      imgUrl: DEFAULT_IMAGE_URL,
-      overlayOpacity: 58,
-      safeMargin: 24,
-      eventFontSize: 10.5,
-      density: 'compact', // 'ultra' | 'compact' | 'normal'
-      demoMode: true,
-      useCorsProxy: true,
-      feeds: [
-        { id: 'f1', label: 'Family', color: '#f97316', url: '' },
-        { id: 'f2', label: 'Home / Dinner', color: '#a855f7', url: '' },
-        { id: 'f3', label: 'Travel', color: '#14b8a6', url: '' },
-        { id: 'f4', label: 'School / Sports', color: '#3b82f6', url: '' }
-      ]
+      ytEnabled: true,
+      ytUrl: "https://www.youtube.com/watch?v=LXb3EKWsInQ",
+      overlay: 22,
+      cardAlpha: 30,
+      fontSize: 10.5,
+      density: "compact",
+      safeMargin: 14,
+      icsUrls: ""
     };
 
-    let state = loadSettings();
-    let ytPlayer = null;
-    let ytReady = false;
-    let ytMuted = true;
-    let ytPlaying = true;
-    let fetchedEvents = [];
+    const CALENDAR_COLORS = [
+      "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#fb923c"
+    ];
+
+    // Fallback sample events matching your kitchen monitor photo
+    function getSampleEvents() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const dayKey = (offset) => {
+        const d = new Date(today);
+        d.setDate(d.getDate() + offset);
+        return formatDateKey(d);
+      };
+      return [
+        { date: dayKey(0), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
+        { date: dayKey(0), time: "6:00 PM", title: "Wings at Preds", color: "#38bdf8" },
+        { date: dayKey(1), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
+        { date: dayKey(1), time: "All day", title: "Yoshi - dinner", color: "#fbbf24" },
+        { date: dayKey(1), time: "12:00 PM", title: "Movie project 2", color: "#f472b6" },
+        { date: dayKey(2), time: "All day", title: "Eric - AL", color: "#a78bfa" },
+        { date: dayKey(2), time: "All day", title: "Fryes", color: "#fb923c" },
+        { date: dayKey(2), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
+        { date: dayKey(3), time: "All day", title: "Eric - AL", color: "#a78bfa" },
+        { date: dayKey(3), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
+        { date: dayKey(3), time: "9:30 AM", title: "Practice-MF", color: "#38bdf8" },
+        { date: dayKey(4), time: "All day", title: "Eric - AL", color: "#a78bfa" },
+        { date: dayKey(4), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
+        { date: dayKey(4), time: "10:00 AM", title: "Vax", color: "#f472b6" },
+        { date: dayKey(4), time: "5:00 PM", title: "Voice Lesson", color: "#fbbf24" },
+        { date: dayKey(5), time: "All day", title: "Eric - AL", color: "#a78bfa" },
+        { date: dayKey(5), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
+        { date: dayKey(5), time: "All day", title: "Yearbook Ad due", color: "#fb923c" },
+        { date: dayKey(6), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
+        { date: dayKey(9), time: "All day", title: "Fryes", color: "#fb923c" },
+        { date: dayKey(10), time: "All day", title: "Back to School", color: "#38bdf8" },
+        { date: dayKey(10), time: "All day", title: "Book Clubhouse", color: "#34d399" },
+        { date: dayKey(11), time: "5:00 PM", title: "Voice Lesson", color: "#fbbf24" },
+        { date: dayKey(11), time: "6:00 PM", title: "Huntsville Track & Field - Indoor Meet", color: "#a78bfa" }
+      ];
+    }
 
     function loadSettings() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_SETTINGS);
-        const parsed = JSON.parse(raw);
-        return { ...structuredClone(DEFAULT_SETTINGS), ...parsed };
+        const raw = localStorage.getItem("smithmier_dash_settings");
+        return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
       } catch (e) {
-        return structuredClone(DEFAULT_SETTINGS);
+        return { ...DEFAULT_SETTINGS };
       }
     }
 
-    function saveSettings() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn('Could not persist settings:', e);
-      }
+    function saveSettings(s) {
+      localStorage.setItem("smithmier_dash_settings", JSON.stringify(s));
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(el._timer);
-      el._timer = setTimeout(() => el.classList.add('hidden'), 3200);
-    }
-
-    // =========================================================================
-    // SAMPLE DEMO EVENTS (Anchored starting Saturday, Dec 26, 2026)
-    // =========================================================================
-    function getSampleEvents() {
-      // Uses exact calendar dates relative to Dec 26, 2026 (Saturday)
-      return [
-        // Day 0: Sat Dec 26
-        { date: '2026-12-26', time: 'All day', title: 'Tyler - Paisley', color: '#f97316', calendar: 'Tyler' },
-        { date: '2026-12-26', time: '6:00 PM', title: 'Wings at Preds', color: '#f97316', calendar: 'Family' },
-        // Day 1: Sun Dec 27
-        { date: '2026-12-27', time: 'All day', title: 'Tyler - Paisley', color: '#f97316', calendar: 'Tyler' },
-        { date: '2026-12-27', time: 'All day', title: 'Yoshi - dinner', color: '#a855f7', calendar: 'Home' },
-        { date: '2026-12-27', time: '12:00 PM', title: 'Movie project 2', color: '#a855f7', calendar: 'Home' },
-        // Day 2: Mon Dec 28
-        { date: '2026-12-28', time: 'All day', title: 'Eric - AL', color: '#14b8a6', calendar: 'Travel' },
-        { date: '2026-12-28', time: 'All day', title: "Frye's", color: '#14b8a6', calendar: 'Family' },
-        { date: '2026-12-28', time: 'All day', title: 'Tyler - Paisley', color: '#f97316', calendar: 'Tyler' },
-        // Day 3: Tue Dec 29
-        { date: '2026-12-29', time: 'All day', title: 'Eric - AL', color: '#14b8a6', calendar: 'Travel' },
-        { date: '2026-12-29', time: 'All day', title: 'Tyler - Paisley', color: '#f97316', calendar: 'Tyler' },
-        { date: '2026-12-29', time: '9:30 AM', title: 'Practice - MF', color: '#3b82f6', calendar: 'Sports' },
-        // Day 4: Wed Dec 30
-        { date: '2026-12-30', time: 'All day', title: 'Eric - AL', color: '#14b8a6', calendar: 'Travel' },
-        { date: '2026-12-30', time: 'All day', title: 'Tyler - Paisley', color: '#f97316', calendar: 'Tyler' },
-        { date: '2026-12-30', time: '10:00 AM', title: 'Vax', color: '#3b82f6', calendar: 'Health' },
-        { date: '2026-12-30', time: '5:00 PM', title: 'Voice Lesson', color: '#3b82f6', calendar: 'School' },
-        // Day 5: Thu Dec 31
-        { date: '2026-12-31', time: 'All day', title: 'Eric - AL', color: '#14b8a6', calendar: 'Travel' },
-        { date: '2026-12-31', time: 'All day', title: 'Tyler - Paisley', color: '#f97316', calendar: 'Tyler' },
-        { date: '2026-12-31', time: 'All day', title: 'Yearbook Ad due', color: '#3b82f6', calendar: 'School' },
-        // Day 6: Fri Jan 01
-        { date: '2027-01-01', time: 'All day', title: 'Tyler - Paisley', color: '#f97316', calendar: 'Tyler' },
-        { date: '2027-01-01', time: 'All day', title: "New Year's Day", color: '#14b8a6', calendar: 'Holiday' },
-        // Day 9: Mon Jan 04
-        { date: '2027-01-04', time: 'All day', title: "Frye's", color: '#14b8a6', calendar: 'Family' },
-        // Day 10: Tue Jan 05
-        { date: '2027-01-05', time: 'All day', title: 'Back to School', color: '#3b82f6', calendar: 'School' },
-        { date: '2027-01-05', time: 'All day', title: 'Book Clubhouse', color: '#3b82f6', calendar: 'School' },
-        // Day 11: Wed Jan 06
-        { date: '2027-01-06', time: '5:00 PM', title: 'Voice Lesson', color: '#3b82f6', calendar: 'School' },
-        { date: '2027-01-06', time: '6:00 PM', title: 'Huntsville Track & Field - Middle School Indoor Meet', color: '#3b82f6', calendar: 'Sports' }
-      ];
-    }
-
-    // =========================================================================
-    // LIVE CLOCK & DATE
-    // =========================================================================
-    function updateClock() {
-      const now = new Date();
-      let hours = now.getHours();
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      const ampm = hours >= 12 ? 'PM' : 'AM';
-      hours = hours % 12 || 12;
-
-      document.getElementById('clock-time').textContent = `${hours}:${minutes}`;
-      document.getElementById('clock-ampm').textContent = ampm;
-
-      const dateStr = now.toLocaleDateString('en-US', {
-        weekday: 'long',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
-      });
-      document.getElementById('clock-date').textContent = dateStr;
-    }
-
-    // =========================================================================
-    // 2-ROW 14-DAY ROLLING CALENDAR RENDERER
-    // =========================================================================
-    function toLocalISO(d) {
+    function formatDateKey(d) {
       const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
       return `${y}-${m}-${day}`;
     }
 
-    function renderCalendar() {
-      const grid = document.getElementById('calendar-grid');
-      grid.innerHTML = '';
+    function extractYouTubeId(url) {
+      if (!url) return "";
+      const trimmed = url.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      const m = trimmed.match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : "";
+    }
 
-      // Start from Today
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+    function applyVisualSettings(s) {
+      const root = document.documentElement;
+      root.style.setProperty("--overlay-alpha", (s.overlay / 100).toFixed(2));
+      root.style.setProperty("--card-alpha", (s.cardAlpha / 100).toFixed(2));
+      root.style.setProperty("--event-font-size", `${s.fontSize}px`);
+      root.style.setProperty("--safe-margin", `${s.safeMargin}px`);
 
-      const allEvents = [
-        ...(state.demoMode ? getSampleEvents() : []),
-        ...fetchedEvents
-      ];
-
-      for (let i = 0; i < 14; i++) {
-        const d = new Date(today);
-        d.setDate(today.getDate() + i);
-        const iso = toLocalISO(d);
-        const isToday = i === 0;
-        const dayNum = String(d.getDate()).padStart(2, '0');
-        const weekdayShort = d.toLocaleDateString('en-US', { weekday: 'short' });
-        const monthShort = d.toLocaleDateString('en-US', { month: 'short' });
-        const isFirstOfMonth = d.getDate() === 1;
-
-        const headerLabel = isToday
-          ? 'Today'
-          : isFirstOfMonth
-            ? `${monthShort} ${weekdayShort}`
-            : weekdayShort;
-
-        const dayEvents = allEvents.filter(ev => ev.date === iso);
-
-        const card = document.createElement('section');
-        card.className = `day-card rounded-2xl p-2 ${isToday ? 'today' : ''}`;
-
-        // Compact single-row header
-        const header = document.createElement('div');
-        header.className = 'flex items-baseline justify-between mb-1 pb-1 border-b border-white/10 shrink-0';
-        header.innerHTML = `
-          <div class="flex items-baseline gap-1 min-w-0">
-            <span class="text-sm md:text-base font-bold leading-none ${isToday ? 'text-sky-300' : 'text-white'}">${dayNum}</span>
-            <span class="text-[10px] md:text-[11px] font-semibold uppercase tracking-wide truncate ${isToday ? 'text-sky-200' : 'text-slate-300'}">${headerLabel}</span>
-          </div>
-          ${dayEvents.length > 0 ? `<span class="text-[9px] font-semibold text-slate-400">${dayEvents.length}</span>` : ''}
-        `;
-        card.appendChild(header);
-
-        // Events List
-        const list = document.createElement('div');
-        list.className = 'day-events';
-
-        if (dayEvents.length === 0) {
-          list.innerHTML = `<div class="text-[10px] text-slate-500/70 italic pt-0.5"></div>`;
-        } else {
-          dayEvents.forEach(ev => {
-            const pill = document.createElement('div');
-            pill.className = 'event-pill rounded-md';
-            pill.style.borderLeftColor = ev.color || '#38bdf8';
-            pill.style.backgroundColor = hexToRgba(ev.color || '#38bdf8', 0.16);
-            pill.innerHTML = `
-              <div class="ev-time font-semibold text-slate-200/90">${escapeHtml(ev.time || 'All day')}</div>
-              <div class="ev-title font-semibold text-white">${escapeHtml(ev.title)}</div>
-            `;
-            list.appendChild(pill);
-          });
-        }
-
-        card.appendChild(list);
-        grid.appendChild(card);
+      if (s.density === "ultra") {
+        root.style.setProperty("--event-pad-y", "1.5px");
+        root.style.setProperty("--event-pad-x", "4px");
+        root.style.setProperty("--event-gap", "2px");
+      } else if (s.density === "normal") {
+        root.style.setProperty("--event-pad-y", "5px");
+        root.style.setProperty("--event-pad-x", "7px");
+        root.style.setProperty("--event-gap", "5px");
+      } else {
+        root.style.setProperty("--event-pad-y", "3px");
+        root.style.setProperty("--event-pad-x", "6px");
+        root.style.setProperty("--event-gap", "3px");
       }
-
-      requestAnimationFrame(autoFitAllDays);
     }
 
-    function applyDensityVars() {
-      const presets = {
-        ultra: { padY: '1px', padX: '4px', gap: '2px' },
-        compact: { padY: '2px', padX: '5px', gap: '3px' },
-        normal: { padY: '4px', padX: '7px', gap: '5px' }
-      };
-      const p = presets[state.density] || presets.compact;
-      const baseFont = Number(state.eventFontSize) || 10.5;
-      document.documentElement.style.setProperty('--event-font-size', `${baseFont}px`);
-      document.documentElement.style.setProperty('--event-time-size', `${Math.max(7, baseFont - 2)}px`);
-      document.documentElement.style.setProperty('--event-pad-y', p.padY);
-      document.documentElement.style.setProperty('--event-pad-x', p.padX);
-      document.documentElement.style.setProperty('--event-gap', p.gap);
+    function updateClock() {
+      const now = new Date();
+      const opts = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+      document.getElementById("live-clock").textContent = now.toLocaleString("en-US", opts);
     }
 
-    function autoFitAllDays() {
-      const baseFont = Number(state.eventFontSize) || 10.5;
-      document.querySelectorAll('.day-events').forEach(list => {
-        list.style.removeProperty('--event-font-size');
-        list.style.removeProperty('--event-time-size');
-        list.style.removeProperty('--event-pad-y');
-        list.style.removeProperty('--event-gap');
+    // YouTube IFrame API setup
+    let ytPlayer = null;
+    let currentVideoId = "";
 
-        let size = baseFont;
-        let guard = 0;
-        while (list.scrollHeight > list.clientHeight + 1 && size > 7.2 && guard < 18) {
-          size = Math.max(7.2, size - 0.45);
-          list.style.setProperty('--event-font-size', `${size.toFixed(2)}px`);
-          list.style.setProperty('--event-time-size', `${Math.max(6.2, size - 1.8).toFixed(2)}px`);
-          if (size <= 8.8) {
-            list.style.setProperty('--event-pad-y', '1px');
-            list.style.setProperty('--event-gap', '1.5px');
-          }
-          guard++;
-        }
-      });
+    function loadYouTubeBackground(s) {
+      const wrap = document.getElementById("yt-bg-wrap");
+      if (!s.ytEnabled) {
+        wrap.style.display = "none";
+        if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
+        return;
+      }
+      const vid = extractYouTubeId(s.ytUrl);
+      if (!vid) {
+        wrap.style.display = "none";
+        return;
+      }
+      wrap.style.display = "block";
+      if (ytPlayer && currentVideoId === vid) return;
+      currentVideoId = vid;
+
+      // Replace container directly with a clean full-bleed iframe fallback that works even if YT API is delayed
+      wrap.innerHTML = `<iframe
+        id="yt-player"
+        src="https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&loop=1&playlist=${vid}&controls=0&showinfo=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3"
+        title="Background Video"
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowfullscreen
+      ></iframe>`;
     }
 
-    function hexToRgba(hex, alpha) {
-      const clean = (hex || '#38bdf8').replace('#', '');
-      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
-      const num = parseInt(full, 16);
-      const r = (num >> 16) & 255;
-      const g = (num >> 8) & 255;
-      const b = num & 255;
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[s]));
-    }
-
-    // =========================================================================
-    // CLIENT-SIDE GOOGLE CALENDAR .ICS PARSER & SYNC
-    // =========================================================================
+    // Minimal ICS Parser
     function parseIcsDate(val) {
       if (!val) return null;
       const clean = val.trim();
-      const dateMatch = clean.match(/^(\d{4})(\d{2})(\d{2})/);
-      if (!dateMatch) return null;
-      const y = dateMatch[1], m = dateMatch[2], d = dateMatch[3];
-      const dateStr = `${y}-${m}-${d}`;
-
-      const timeMatch = clean.match(/T(\d{2})(\d{2})/);
-      if (!timeMatch) return { date: dateStr, time: 'All day' };
-
-      let hh = parseInt(timeMatch[1], 10);
-      const mm = timeMatch[2];
-      // If UTC ('Z'), convert to local time
-      if (clean.endsWith('Z')) {
-        const dt = new Date(Date.UTC(+y, +m - 1, +d, hh, +mm));
-        const localDate = toLocalISO(dt);
-        let lh = dt.getHours();
-        const lm = String(dt.getMinutes()).padStart(2, '0');
-        const ampm = lh >= 12 ? 'PM' : 'AM';
-        lh = lh % 12 || 12;
-        return { date: localDate, time: `${lh}:${lm} ${ampm}` };
+      const y = parseInt(clean.slice(0, 4), 10);
+      const m = parseInt(clean.slice(4, 6), 10) - 1;
+      const d = parseInt(clean.slice(6, 8), 10);
+      if (clean.length === 8) {
+        return { dateKey: formatDateKey(new Date(y, m, d)), time: "All day", sortMin: -1 };
       }
-
-      const ampm = hh >= 12 ? 'PM' : 'AM';
-      hh = hh % 12 || 12;
-      return { date: dateStr, time: `${hh}:${mm} ${ampm}` };
+      const hh = parseInt(clean.slice(9, 11), 10) || 0;
+      const mm = parseInt(clean.slice(11, 13), 10) || 0;
+      const dt = clean.endsWith("Z")
+        ? new Date(Date.UTC(y, m, d, hh, mm))
+        : new Date(y, m, d, hh, mm);
+      const timeStr = dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      return {
+        dateKey: formatDateKey(dt),
+        time: timeStr,
+        sortMin: dt.getHours() * 60 + dt.getMinutes()
+      };
     }
 
-    function parseIcsText(icsText, feed) {
-      const unfolded = icsText.replace(/\r?\n[ \t]/g, '');
-      const lines = unfolded.split(/\r?\n/);
+    function parseIcsText(icsText, color) {
+      const unfolded = icsText.replace(/?
+[ 	]/g, "");
+      const blocks = unfolded.split("BEGIN:VEVENT").slice(1);
       const events = [];
-      let current = null;
-
-      for (const line of lines) {
-        if (line === 'BEGIN:VEVENT') {
-          current = {};
-        } else if (line === 'END:VEVENT' && current) {
-          if (current.date && current.title) {
-            events.push({
-              date: current.date,
-              time: current.time || 'All day',
-              title: current.title,
-              color: feed.color || '#38bdf8',
-              calendar: feed.label || 'Calendar'
-            });
-          }
-          current = null;
-        } else if (current) {
-          if (line.startsWith('SUMMARY:')) {
-            current.title = line.slice(8).replace(/\\,/g, ',').replace(/\\;/g, ';').trim();
-          } else if (line.startsWith('DTSTART')) {
-            const val = line.split(':').slice(1).join(':');
-            const parsed = parseIcsDate(val);
-            if (parsed) {
-              current.date = parsed.date;
-              current.time = parsed.time;
-            }
-          }
-        }
+      for (const block of blocks) {
+        const summaryMatch = block.match(/SUMMARY[^:]*:([^
+]+)/);
+        const dtstartMatch = block.match(/DTSTART[^:]*:([^
+]+)/);
+        if (!summaryMatch || !dtstartMatch) continue;
+        const parsed = parseIcsDate(dtstartMatch[1]);
+        if (!parsed) continue;
+        events.push({
+          date: parsed.dateKey,
+          time: parsed.time,
+          sortMin: parsed.sortMin,
+          title: summaryMatch[1].replace(/\,/g, ",").replace(/\;/g, ";").replace(/\n/g, " "),
+          color
+        });
       }
       return events;
     }
 
-    async function syncCalendars() {
-      const activeFeeds = (state.feeds || []).filter(f => f.url && f.url.trim().startsWith('http'));
-      const dot = document.getElementById('sync-status-dot');
-      const statusText = document.getElementById('sync-status-text');
+    async function fetchAllCalendars(settings) {
+      const urls = (settings.icsUrls || "")
+        .split(/[
+,]+/)
+        .map((u) => u.trim())
+        .filter(Boolean);
 
-      if (activeFeeds.length === 0) {
-        fetchedEvents = [];
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 sync-dot-live';
-        statusText.textContent = state.demoMode ? 'Demo Mode' : 'Ready';
-        renderCalendar();
-        return;
+      if (urls.length === 0) {
+        document.getElementById("sync-status").textContent = "Sample schedule";
+        return getSampleEvents();
       }
 
-      dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-      statusText.textContent = 'Syncing...';
-
-      const collected = [];
-      let errorCount = 0;
-
-      for (const feed of activeFeeds) {
+      document.getElementById("sync-status").textContent = "Syncing calendars...";
+      const allEvents = [];
+      for (let i = 0; i < urls.length; i++) {
+        const url = urls[i];
+        const color = CALENDAR_COLORS[i % CALENDAR_COLORS.length];
         try {
-          const targetUrl = state.useCorsProxy
-            ? `https://api.allorigins.win/raw?url=${encodeURIComponent(feed.url.trim())}`
-            : feed.url.trim();
-          const res = await fetch(targetUrl);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const text = await res.text();
-          collected.push(...parseIcsText(text, feed));
+          let resp = await fetch(url);
+          if (!resp.ok) throw new Error("Direct fetch failed");
+          const text = await resp.text();
+          allEvents.push(...parseIcsText(text, color));
         } catch (err) {
-          console.warn('Feed sync failed for', feed.label, err);
-          errorCount++;
-        }
-      }
-
-      fetchedEvents = collected;
-      renderCalendar();
-
-      if (errorCount > 0 && collected.length === 0) {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400';
-        statusText.textContent = 'Sync Issue';
-        showToast('Could not fetch .ics feed. Try toggling the CORS proxy in Settings.');
-      } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 sync-dot-live';
-        const nowStr = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-        statusText.textContent = `Synced ${nowStr}`;
-      }
-    }
-
-    // =========================================================================
-    // WEATHER BAR (Live Open-Meteo for Huntsville, AL + Graceful Fallback)
-    // =========================================================================
-    function getWeatherMeta(code) {
-      if (code === 0) return { label: 'Clear Sky', icon: 'sun' };
-      if ([1, 2].includes(code)) return { label: 'Partly Cloudy', icon: 'partly' };
-      if (code === 3) return { label: 'Overcast', icon: 'cloud' };
-      if ([45, 48].includes(code)) return { label: 'Foggy', icon: 'cloud' };
-      if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return { label: 'Rain', icon: 'rain' };
-      if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: 'Snow', icon: 'snow' };
-      if ([95, 96, 99].includes(code)) return { label: 'Storms', icon: 'rain' };
-      return { label: 'Partly Cloudy', icon: 'partly' };
-    }
-
-    function weatherSvg(type, size = 'w-6 h-6') {
-      if (type === 'sun') {
-        return `<svg class="${size} text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2m10-10h-2M4 12H2m15.36-6.36l-1.42 1.42M7.05 16.95l-1.41 1.41m12.72 0l-1.42-1.41M7.05 7.05L5.64 5.64"/></svg>`;
-      }
-      if (type === 'rain') {
-        return `<svg class="${size} text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 15a4 4 0 01-.88-7.9A5 5 0 0115.9 6 4 4 0 0117 15H7zm1 4l-1 2m5-2l-1 2m5-2l-1 2"/></svg>`;
-      }
-      if (type === 'cloud') {
-        return `<svg class="${size} text-slate-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 18a4 4 0 01-.88-7.9A5 5 0 0115.9 9 4 4 0 0117 18H7z"/></svg>`;
-      }
-      return `<svg class="${size} text-amber-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m6.36 1.64l-.7.7M21 12h-1M8 14a4 4 0 01-.88-7.9 4.5 4.5 0 018.42.9 3.5 3.5 0 01.46 7H8z"/></svg>`;
-    }
-
-    function degToCompass(deg) {
-      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-      return dirs[Math.round(deg / 45) % 8];
-    }
-
-    function renderWeatherData(current, forecastDays) {
-      document.getElementById('weather-current-temp').textContent = `${Math.round(current.temp)}°`;
-      document.getElementById('weather-current-desc').textContent = current.label;
-      document.getElementById('weather-current-icon').innerHTML = weatherSvg(current.icon, 'w-10 h-10');
-      document.getElementById('weather-wind').textContent = `${Math.round(current.wind)} mph ${current.windDir}`;
-      document.getElementById('weather-sun').innerHTML = `↑ ${current.sunrise} &nbsp;↓ ${current.sunset}`;
-
-      const strip = document.getElementById('weather-forecast-strip');
-      strip.innerHTML = '';
-      forecastDays.forEach(d => {
-        const el = document.createElement('div');
-        el.className = 'flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 shrink-0';
-        el.innerHTML = `
-          <div class="flex flex-col items-center leading-tight">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300">${d.day}</span>
-            <span class="text-[10px] font-semibold text-sky-300">${d.precip}%</span>
-          </div>
-          ${weatherSvg(d.icon, 'w-5 h-5')}
-          <div class="flex flex-col text-right leading-tight">
-            <span class="text-xs font-bold text-white">${Math.round(d.hi)}°</span>
-            <span class="text-[10px] text-slate-400">${Math.round(d.lo)}°</span>
-          </div>
-        `;
-        strip.appendChild(el);
-      });
-    }
-
-    async function fetchWeather() {
-      // Fallback matching user's Huntsville conditions
-      const fallbackCurrent = {
-        temp: 43, label: 'Partly Cloudy', icon: 'partly',
-        wind: 2, windDir: 'S', sunrise: '6:50 AM', sunset: '4:50 PM'
-      };
-      const fallbackForecast = [
-        { day: 'Today', precip: 60, hi: 55, lo: 29, icon: 'partly' },
-        { day: 'Sun', precip: 100, hi: 48, lo: 35, icon: 'rain' },
-        { day: 'Mon', precip: 60, hi: 45, lo: 32, icon: 'cloud' },
-        { day: 'Tue', precip: 10, hi: 49, lo: 28, icon: 'sun' },
-        { day: 'Wed', precip: 65, hi: 49, lo: 29, icon: 'rain' }
-      ];
-
-      try {
-        const url = 'https://api.open-meteo.com/v1/forecast?latitude=34.7304&longitude=-86.5861&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago&forecast_days=5';
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('Weather API unavailable');
-        const data = await res.json();
-
-        const meta = getWeatherMeta(data.current.weather_code);
-        const fmtTime = iso => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-
-        const current = {
-          temp: data.current.temperature_2m,
-          label: meta.label,
-          icon: meta.icon,
-          wind: data.current.wind_speed_10m,
-          windDir: degToCompass(data.current.wind_direction_10m),
-          sunrise: fmtTime(data.daily.sunrise[0]),
-          sunset: fmtTime(data.daily.sunset[0])
-        };
-
-        const days = data.daily.time.map((t, i) => {
-          const dMeta = getWeatherMeta(data.daily.weather_code[i]);
-          const dName = i === 0 ? 'Today' : new Date(t + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' });
-          return {
-            day: dName,
-            precip: data.daily.precipitation_probability_max[i] ?? 0,
-            hi: data.daily.temperature_2m_max[i],
-            lo: data.daily.temperature_2m_min[i],
-            icon: dMeta.icon
-          };
-        });
-
-        renderWeatherData(current, days);
-      } catch (e) {
-        renderWeatherData(fallbackCurrent, fallbackForecast);
-      }
-    }
-
-    // =========================================================================
-    // YOUTUBE IFRAME API BACKGROUND
-    // =========================================================================
-    function extractYouTubeId(input) {
-      if (!input) return DEFAULT_YT_ID;
-      const trimmed = input.trim();
-      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
-      const m = trimmed.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
-      return m ? m[1] : DEFAULT_YT_ID;
-    }
-
-    window.onYouTubeIframeAPIReady = function () {
-      ytPlayer = new YT.Player('yt-player', {
-        videoId: state.ytVideoId || DEFAULT_YT_ID,
-        playerVars: {
-          autoplay: 1,
-          mute: 1,
-          loop: 1,
-          controls: 0,
-          showinfo: 0,
-          rel: 0,
-          modestbranding: 1,
-          playsinline: 1,
-          playlist: state.ytVideoId || DEFAULT_YT_ID
-        },
-        events: {
-          onReady: (e) => {
-            ytReady = true;
-            e.target.mute();
-            if (state.bgMode === 'youtube') {
-              e.target.playVideo();
-              document.getElementById('yt-wrapper').classList.add('active');
+          try {
+            const proxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+            const resp2 = await fetch(proxy);
+            if (resp2.ok) {
+              const text2 = await resp2.text();
+              allEvents.push(...parseIcsText(text2, color));
             }
-          },
-          onStateChange: (e) => {
-            if (e.data === YT.PlayerState.ENDED && state.bgMode === 'youtube') {
-              e.target.playVideo();
-            }
-          },
-          onError: () => {
-            document.getElementById('yt-wrapper').classList.remove('active');
+          } catch (e2) {
+            console.warn("Could not load ICS:", url, e2);
           }
         }
-      });
-    };
+      }
 
-    function applyBackgroundSettings() {
-      const ytWrap = document.getElementById('yt-wrapper');
-      const imgBg = document.getElementById('static-img-bg');
+      if (allEvents.length === 0) {
+        document.getElementById("sync-status").textContent = "Sync failed (showing sample)";
+        return getSampleEvents();
+      }
+      document.getElementById("sync-status").textContent = `Synced ${urls.length} calendar(s)`;
+      return allEvents;
+    }
 
-      document.documentElement.style.setProperty('--overlay-opacity', (state.overlayOpacity / 100).toFixed(2));
-      document.documentElement.style.setProperty('--safe-margin', `${state.safeMargin}px`);
-      applyDensityVars();
-      requestAnimationFrame(autoFitAllDays);
-
-      if (state.bgMode === 'youtube') {
-        imgBg.style.opacity = '0';
-        ytWrap.classList.add('active');
-        if (ytReady && ytPlayer) {
-          ytPlayer.playVideo();
-        }
-      } else if (state.bgMode === 'image') {
-        ytWrap.classList.remove('active');
-        if (ytReady && ytPlayer) ytPlayer.pauseVideo();
-        imgBg.style.backgroundImage = `url('${state.imgUrl || DEFAULT_IMAGE_URL}')`;
-        imgBg.style.opacity = '1';
-      } else {
-        ytWrap.classList.remove('active');
-        imgBg.style.opacity = '0';
-        if (ytReady && ytPlayer) ytPlayer.pauseVideo();
+    function autoFitDayEvents(card) {
+      const list = card.querySelector(".events-list");
+      if (!list) return;
+      const pills = list.querySelectorAll(".event-pill");
+      if (!pills.length) return;
+      let size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--event-font-size")) || 10.5;
+      while (list.scrollHeight > list.clientHeight && size > 7.5) {
+        size -= 0.5;
+        pills.forEach((p) => (p.style.fontSize = `${size}px`));
       }
     }
 
-    // =========================================================================
-    // SETTINGS DRAWER UI
-    // =========================================================================
-    function renderFeedsEditor() {
-      const container = document.getElementById('feeds-list');
-      container.innerHTML = '';
+    function renderGrid(events) {
+      const grid = document.getElementById("calendar-grid");
+      grid.innerHTML = "";
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
 
-      state.feeds.forEach((feed, idx) => {
-        const row = document.createElement('div');
-        row.className = 'bg-white/5 border border-white/10 rounded-xl p-2.5 space-y-2';
-        row.innerHTML = `
-          <div class="flex items-center gap-2">
-            <input type="color" value="${feed.color}" data-idx="${idx}" data-field="color" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
-            <input type="text" value="${escapeHtml(feed.label)}" data-idx="${idx}" data-field="label" placeholder="Label" class="flex-1 bg-slate-800/80 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-sky-400" />
-            <button data-remove-idx="${idx}" class="p-1 text-slate-400 hover:text-rose-400 cursor-pointer" title="Remove feed">✕</button>
+      const byDate = {};
+      for (const ev of events) {
+        if (!byDate[ev.date]) byDate[ev.date] = [];
+        byDate[ev.date].push(ev);
+      }
+
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() + i);
+        const key = formatDateKey(d);
+        const card = document.createElement("div");
+        card.className = "day-card" + (i === 0 ? " is-today" : "");
+
+        const dayLabel =
+          i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString("en-US", { weekday: "short", month: "short" });
+
+        card.innerHTML = `
+          <div class="day-header">
+            <span class="day-num">${d.getDate()}</span>
+            <span class="day-label">${dayLabel}</span>
           </div>
-          <input type="text" value="${escapeHtml(feed.url)}" data-idx="${idx}" data-field="url" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" class="w-full bg-slate-800/80 border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+          <div class="events-list"></div>
         `;
-        container.appendChild(row);
-      });
 
-      container.querySelectorAll('input').forEach(inp => {
-        inp.addEventListener('input', (e) => {
-          const i = +e.target.dataset.idx;
-          const field = e.target.dataset.field;
-          state.feeds[i][field] = e.target.value;
-        });
-      });
+        const list = card.querySelector(".events-list");
+        const dayEvents = (byDate[key] || []).sort((a, b) => (a.sortMin ?? 0) - (b.sortMin ?? 0));
 
-      container.querySelectorAll('[data-remove-idx]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          state.feeds.splice(+e.target.dataset.removeIdx, 1);
-          renderFeedsEditor();
-        });
-      });
-    }
+        if (dayEvents.length === 0) {
+          list.innerHTML = `<div class="no-events">No events</div>`;
+        } else {
+          for (const ev of dayEvents) {
+            const pill = document.createElement("div");
+            pill.className = "event-pill";
+            pill.style.setProperty("--ev-color", ev.color || "#38bdf8");
+            pill.innerHTML = `<span class="event-time">${ev.time}</span><span class="event-title">${ev.title}</span>`;
+            list.appendChild(pill);
+          }
+        }
 
-    function openSettings() {
-      const backdrop = document.getElementById('settings-backdrop');
-      const drawer = document.getElementById('settings-drawer');
-      backdrop.classList.remove('hidden');
-      requestAnimationFrame(() => {
-        backdrop.classList.remove('opacity-0');
-        drawer.classList.remove('translate-x-full');
-      });
-
-      document.getElementById('toggle-demo-mode').checked = state.demoMode;
-      document.getElementById('toggle-cors-proxy').checked = state.useCorsProxy;
-      document.getElementById('input-yt-url').value = state.ytVideoId;
-      document.getElementById('input-img-url').value = state.imgUrl;
-      document.getElementById('slider-overlay').value = state.overlayOpacity;
-      document.getElementById('label-overlay-opacity').textContent = `${state.overlayOpacity}%`;
-      document.getElementById('slider-safe-margin').value = state.safeMargin;
-      document.getElementById('label-safe-margin').textContent = `${state.safeMargin}px`;
-      document.getElementById('slider-event-font').value = state.eventFontSize;
-      document.getElementById('label-event-font').textContent = `${state.eventFontSize}px`;
-      updateDensityButtons();
-      updateBgModeButtons();
-      renderFeedsEditor();
-    }
-
-    function updateDensityButtons() {
-      document.querySelectorAll('.density-btn').forEach(btn => {
-        const active = btn.dataset.density === state.density;
-        btn.className = active
-          ? 'density-btn px-2 py-1.5 rounded-xl text-[11px] font-bold border border-sky-400 bg-sky-500/20 text-sky-300 cursor-pointer transition'
-          : 'density-btn px-2 py-1.5 rounded-xl text-[11px] font-semibold border border-white/15 bg-white/5 text-slate-200 cursor-pointer transition';
-      });
-    }
-
-    function closeSettings() {
-      const backdrop = document.getElementById('settings-backdrop');
-      const drawer = document.getElementById('settings-drawer');
-      backdrop.classList.add('opacity-0');
-      drawer.classList.add('translate-x-full');
-      setTimeout(() => backdrop.classList.add('hidden'), 260);
-    }
-
-    function updateBgModeButtons() {
-      document.querySelectorAll('.bg-mode-btn').forEach(btn => {
-        const active = btn.dataset.bgMode === state.bgMode;
-        btn.className = active
-          ? 'bg-mode-btn px-3 py-2 rounded-xl text-xs font-bold border border-sky-400 bg-sky-500/20 text-sky-300 cursor-pointer transition'
-          : 'bg-mode-btn px-3 py-2 rounded-xl text-xs font-semibold border border-white/15 bg-white/5 text-slate-200 cursor-pointer transition';
-      });
-      document.getElementById('yt-settings-group').classList.toggle('hidden', state.bgMode !== 'youtube');
-      document.getElementById('img-settings-group').classList.toggle('hidden', state.bgMode !== 'image');
-    }
-
-    // Wire Up Controls
-    document.getElementById('btn-settings').addEventListener('click', openSettings);
-    document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
-    document.getElementById('settings-backdrop').addEventListener('click', closeSettings);
-
-    document.getElementById('btn-refresh').addEventListener('click', async () => {
-      const icon = document.getElementById('refresh-icon');
-      icon.classList.add('animate-spin');
-      await Promise.all([syncCalendars(), fetchWeather()]);
-      setTimeout(() => icon.classList.remove('animate-spin'), 500);
-      showToast('Dashboard refreshed');
-    });
-
-    document.getElementById('btn-add-feed').addEventListener('click', () => {
-      state.feeds.push({ id: 'f' + Date.now(), label: 'New Calendar', color: '#38bdf8', url: '' });
-      renderFeedsEditor();
-    });
-
-    document.querySelectorAll('.bg-mode-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.bgMode = btn.dataset.bgMode;
-        updateBgModeButtons();
-        applyBackgroundSettings();
-      });
-    });
-
-    document.getElementById('btn-apply-yt').addEventListener('click', () => {
-      const id = extractYouTubeId(document.getElementById('input-yt-url').value);
-      state.ytVideoId = id;
-      state.bgMode = 'youtube';
-      updateBgModeButtons();
-      if (ytReady && ytPlayer) {
-        ytPlayer.loadVideoById({ videoId: id });
+        grid.appendChild(card);
+        requestAnimationFrame(() => autoFitDayEvents(card));
       }
-      applyBackgroundSettings();
-      saveSettings();
-      showToast('YouTube background updated');
-    });
+    }
 
-    document.getElementById('btn-yt-playpause').addEventListener('click', (e) => {
-      if (!ytReady || !ytPlayer) return;
-      if (ytPlaying) {
-        ytPlayer.pauseVideo();
-        e.target.textContent = 'Play';
-      } else {
-        ytPlayer.playVideo();
-        e.target.textContent = 'Pause';
+    function weatherCodeToIcon(code) {
+      if (code === 0) return "☀️";
+      if (code <= 3) return "⛅";
+      if (code <= 48) return "☁️";
+      if (code <= 67) return "🌧️";
+      if (code <= 77) return "❄️";
+      if (code <= 82) return "🌦️";
+      return "⛈️";
+    }
+
+    async function loadWeather() {
+      const strip = document.getElementById("wx-forecast");
+      try {
+        // Huntsville, AL coordinates
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=34.7304&longitude=-86.5861&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago&forecast_days=5";
+        const resp = await fetch(url);
+        const data = await resp.json();
+        document.getElementById("wx-temp").textContent = `${Math.round(data.current.temperature_2m)}°`;
+        document.getElementById("wx-desc").textContent = `Huntsville, AL ${weatherCodeToIcon(data.current.weather_code)}`;
+        document.getElementById("wx-wind").textContent = `${Math.round(data.current.wind_speed_10m)} mph wind`;
+
+        strip.innerHTML = "";
+        for (let i = 0; i < data.daily.time.length; i++) {
+          const dt = new Date(data.daily.time[i] + "T12:00:00");
+          const label = i === 0 ? "TODAY" : dt.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+          const el = document.createElement("div");
+          el.className = "forecast-day";
+          el.innerHTML = `
+            <span class="fc-name">${label}</span>
+            <span class="fc-icon">${weatherCodeToIcon(data.daily.weather_code[i])}</span>
+            <span class="fc-temps">${Math.round(data.daily.temperature_2m_max[i])}°<span class="fc-low">${Math.round(data.daily.temperature_2m_min[i])}°</span></span>
+          `;
+          strip.appendChild(el);
+        }
+      } catch (e) {
+        strip.innerHTML = `<div class="forecast-day"><span class="fc-name">TODAY</span><span class="fc-icon">⛅</span><span class="fc-temps">55°<span class="fc-low">29°</span></span></div>`;
       }
-      ytPlaying = !ytPlaying;
+    }
+
+    // Wire up Settings Drawer
+    function populateSettingsForm(s) {
+      document.getElementById("opt-yt-enabled").checked = s.ytEnabled;
+      document.getElementById("opt-yt-url").value = s.ytUrl;
+      document.getElementById("opt-overlay").value = s.overlay;
+      document.getElementById("lbl-overlay").textContent = `${s.overlay}%`;
+      document.getElementById("opt-card").value = s.cardAlpha;
+      document.getElementById("lbl-card").textContent = `${s.cardAlpha}%`;
+      document.getElementById("opt-font").value = s.fontSize;
+      document.getElementById("lbl-font").textContent = `${s.fontSize}px`;
+      document.getElementById("opt-density").value = s.density;
+      document.getElementById("opt-margin").value = s.safeMargin;
+      document.getElementById("lbl-margin").textContent = `${s.safeMargin}px`;
+      document.getElementById("opt-ics").value = s.icsUrls;
+    }
+
+    let settings = loadSettings();
+    applyVisualSettings(settings);
+    populateSettingsForm(settings);
+    loadYouTubeBackground(settings);
+    updateClock();
+    setInterval(updateClock, 15000);
+    loadWeather();
+    fetchAllCalendars(settings).then(renderGrid);
+
+    // Periodic auto-refresh (every 15 min)
+    setInterval(() => {
+      fetchAllCalendars(settings).then(renderGrid);
+      loadWeather();
+    }, 15 * 60 * 1000);
+
+    // Drawer listeners
+    const drawer = document.getElementById("settings-drawer");
+    document.getElementById("btn-settings").addEventListener("click", () => drawer.classList.add("open"));
+    document.getElementById("btn-close-settings").addEventListener("click", () => drawer.classList.remove("open"));
+    document.getElementById("btn-refresh").addEventListener("click", () => {
+      fetchAllCalendars(settings).then(renderGrid);
+      loadWeather();
     });
 
-    document.getElementById('btn-yt-mute').addEventListener('click', (e) => {
-      if (!ytReady || !ytPlayer) return;
-      if (ytMuted) {
-        ytPlayer.unMute();
-        e.target.textContent = 'Unmuted';
-      } else {
-        ytPlayer.mute();
-        e.target.textContent = 'Muted';
-      }
-      ytMuted = !ytMuted;
-    });
-
-    document.getElementById('slider-overlay').addEventListener('input', (e) => {
-      state.overlayOpacity = +e.target.value;
-      document.getElementById('label-overlay-opacity').textContent = `${state.overlayOpacity}%`;
-      document.documentElement.style.setProperty('--overlay-opacity', (state.overlayOpacity / 100).toFixed(2));
-    });
-
-    document.getElementById('slider-safe-margin').addEventListener('input', (e) => {
-      state.safeMargin = +e.target.value;
-      document.getElementById('label-safe-margin').textContent = `${state.safeMargin}px`;
-      document.documentElement.style.setProperty('--safe-margin', `${state.safeMargin}px`);
-      requestAnimationFrame(autoFitAllDays);
-    });
-
-    document.getElementById('slider-event-font').addEventListener('input', (e) => {
-      state.eventFontSize = +e.target.value;
-      document.getElementById('label-event-font').textContent = `${state.eventFontSize}px`;
-      applyDensityVars();
-      requestAnimationFrame(autoFitAllDays);
-    });
-
-    document.querySelectorAll('.density-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.density = btn.dataset.density;
-        updateDensityButtons();
-        applyDensityVars();
-        requestAnimationFrame(autoFitAllDays);
+    ["opt-overlay", "opt-card", "opt-font", "opt-margin"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", (e) => {
+        const val = e.target.value;
+        if (id === "opt-overlay") document.getElementById("lbl-overlay").textContent = `${val}%`;
+        if (id === "opt-card") document.getElementById("lbl-card").textContent = `${val}%`;
+        if (id === "opt-font") document.getElementById("lbl-font").textContent = `${val}px`;
+        if (id === "opt-margin") document.getElementById("lbl-margin").textContent = `${val}px`;
       });
     });
 
-    document.getElementById('btn-save-settings').addEventListener('click', async () => {
-      state.demoMode = document.getElementById('toggle-demo-mode').checked;
-      state.useCorsProxy = document.getElementById('toggle-cors-proxy').checked;
-      state.imgUrl = document.getElementById('input-img-url').value.trim() || DEFAULT_IMAGE_URL;
-      saveSettings();
-      applyBackgroundSettings();
-      await syncCalendars();
-      closeSettings();
-      showToast('Settings saved & synced');
+    document.getElementById("btn-save-settings").addEventListener("click", () => {
+      settings = {
+        ytEnabled: document.getElementById("opt-yt-enabled").checked,
+        ytUrl: document.getElementById("opt-yt-url").value.trim(),
+        overlay: parseInt(document.getElementById("opt-overlay").value, 10),
+        cardAlpha: parseInt(document.getElementById("opt-card").value, 10),
+        fontSize: parseFloat(document.getElementById("opt-font").value),
+        density: document.getElementById("opt-density").value,
+        safeMargin: parseInt(document.getElementById("opt-margin").value, 10),
+        icsUrls: document.getElementById("opt-ics").value.trim()
+      };
+      saveSettings(settings);
+      applyVisualSettings(settings);
+      loadYouTubeBackground(settings);
+      fetchAllCalendars(settings).then(renderGrid);
+      drawer.classList.remove("open");
     });
 
-    // =========================================================================
-    // INITIALIZE & AUTO-REFRESH
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      updateClock();
-      setInterval(updateClock, 15000);
-
-      applyBackgroundSettings();
-      renderCalendar();
-      fetchWeather();
-      syncCalendars();
-
-      window.addEventListener('resize', () => requestAnimationFrame(autoFitAllDays));
-
-      // Auto-refresh calendars every 15 minutes, weather every 30 minutes
-      setInterval(syncCalendars, 15 * 60 * 1000);
-      setInterval(fetchWeather, 30 * 60 * 1000);
+    document.getElementById("btn-reset-settings").addEventListener("click", () => {
+      settings = { ...DEFAULT_SETTINGS };
+      saveSettings(settings);
+      populateSettingsForm(settings);
+      applyVisualSettings(settings);
+      loadYouTubeBackground(settings);
+      fetchAllCalendars(settings).then(renderGrid);
     });
   </script>
 </body>
