@@ -1486,28 +1486,29 @@
       return events;
     }
 
-    async function fetchAllCalendars(s) {
-      const urls = (s.icsUrls || "").split(/[\n,]+/).map((u) => u.trim()).filter(Boolean);
-      if (!urls.length) return getSampleEvents();
+   async function fetchAllCalendars(s) {
+   try {
+     const resp = await fetch(`events.json?t=${Date.now()}`, { cache: "no-store" });
+     if (resp.ok) {
+       const data = await resp.json();
+       if (Array.isArray(data?.events)) return data.events;
+     }
+   } catch (e) {}
 
-      const allEvents = [];
-      for (let i = 0; i < urls.length; i++) {
-        const url = urls[i];
-        const color = CALENDAR_COLORS[i % CALENDAR_COLORS.length];
-        try {
-          const resp = await fetch(url);
-          if (!resp.ok) throw new Error("Direct fetch failed");
-          allEvents.push(...parseIcsText(await resp.text(), color));
-        } catch (err) {
-          try {
-            const proxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
-            const resp2 = await fetch(proxy);
-            if (resp2.ok) allEvents.push(...parseIcsText(await resp2.text(), color));
-          } catch (e2) {}
-        }
-      }
-      return allEvents.length ? allEvents : getSampleEvents();
-    }
+   const urls = (s.icsUrls || "").split(/[\n,]+/).map((u) => u.trim()).filter(Boolean);
+   if (!urls.length) return [];
+
+   const allEvents = [];
+   for (let i = 0; i < urls.length; i++) {
+     const url = urls[i];
+     const color = CALENDAR_COLORS[i % CALENDAR_COLORS.length];
+     const txt = await fetchTextWithProxy(url);
+     if (txt && txt.includes("BEGIN:VEVENT")) {
+       allEvents.push(...parseIcsText(txt, color));
+     }
+   }
+   return allEvents;
+ }
 
     function autoFitDayEvents(card) {
       const list = card.querySelector(".events-list");
