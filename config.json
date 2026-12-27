@@ -1,0 +1,15 @@
+{
+  "bgMode": "youtube",
+  "ytUrl": "https://www.youtube.com/watch?v=LXb3EKWsInQ",
+  "ytQuality": "720",
+  "customPhotos": "",
+  "photoIntervalSec": 45,
+  "overlay": 22,
+  "cardAlpha": 0,
+  "fontSize": 10.5,
+  "density": "compact",
+  "safeMargin": 14,
+  "autoHideControls": false,
+  "nightDim": true,
+  "icsUrls": ""
+}
