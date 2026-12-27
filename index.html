@@ -167,7 +167,6 @@
       margin-bottom: 3px;
     }
 
-    /* Multi-row compact grid so every upcoming game is visible with NO scrolling */
     #upcoming-games-row {
       display: flex;
       flex-wrap: wrap;
@@ -724,13 +723,29 @@
       <label for="opt-bg-mode">Background Mode</label>
       <select id="opt-bg-mode">
         <option value="youtube">YouTube Video</option>
+        <option value="auto_holiday">Photos: Closest Holiday (Auto)</option>
         <option value="landscapes">Photos: Landscapes</option>
         <option value="castles">Photos: Castles</option>
         <option value="mountains">Photos: Mountains</option>
         <option value="autumn">Photos: Autumn Forests</option>
+        <option value="new_years">Holiday: New Year's Day</option>
+        <option value="valentines_day">Holiday: Valentine's Day</option>
+        <option value="st_patricks_day">Holiday: St. Patrick's Day</option>
+        <option value="easter">Holiday: Easter</option>
+        <option value="memorial_day">Holiday: Memorial Day</option>
+        <option value="fourth_of_july">Holiday: Fourth of July</option>
+        <option value="labor_day">Holiday: Labor Day</option>
+        <option value="halloween">Holiday: Halloween</option>
+        <option value="thanksgiving">Holiday: Thanksgiving</option>
+        <option value="christmas">Holiday: Christmas</option>
         <option value="custom_photos">Photos: Custom URLs / Repo Folder</option>
         <option value="gradient">Ambient Gradient Only</option>
       </select>
+    </div>
+
+    <div class="toggle-row">
+      <span>Auto-select Closest Holiday Album</span>
+      <input type="checkbox" id="opt-auto-holiday" checked />
     </div>
 
     <div class="field" id="wrap-yt-url">
@@ -835,6 +850,9 @@
       ytUrl: "https://www.youtube.com/watch?v=LXb3EKWsInQ",
       ytQuality: "720",
       customPhotos: "",
+      photoAlbums: {},
+      autoHolidayAlbum: true,
+      activeAlbum: "auto_holiday",
       photoIntervalSec: 45,
       showUpcoming: true,
       showSp500: true,
@@ -875,8 +893,134 @@
         "https://images.unsplash.com/photo-1476820865390-c52aeebb9891?auto=format&fit=crop&w=1600&q=80",
         "https://images.unsplash.com/photo-1507783548227-544c3b8fc065?auto=format&fit=crop&w=1600&q=80",
         "https://images.unsplash.com/photo-1445262102387-5fbb30a5e59d?auto=format&fit=crop&w=1600&q=80"
+      ],
+      new_years: [
+        "https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1600&q=80"
+      ],
+      valentines_day: [
+        "https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=1600&q=80"
+      ],
+      st_patricks_day: [
+        "https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=1600&q=80"
+      ],
+      easter: [
+        "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1600&q=80"
+      ],
+      memorial_day: [
+        "https://images.unsplash.com/photo-1508193638397-1c4234db14d8?auto=format&fit=crop&w=1600&q=80"
+      ],
+      fourth_of_july: [
+        "https://images.unsplash.com/photo-1498931299472-f7a63a5e4794?auto=format&fit=crop&w=1600&q=80"
+      ],
+      labor_day: [
+        "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80"
+      ],
+      halloween: [
+        "https://images.unsplash.com/photo-1509557965875-b88c97052f0e?auto=format&fit=crop&w=1600&q=80"
+      ],
+      thanksgiving: [
+        "https://images.unsplash.com/photo-1507783548227-544c3b8fc065?auto=format&fit=crop&w=1600&q=80"
+      ],
+      christmas: [
+        "https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1600&q=80"
       ]
     };
+
+    const HOLIDAY_KEY_MAP = {
+      newYears: "new_years",
+      valentinesDay: "valentines_day",
+      stPatricksDay: "st_patricks_day",
+      easter: "easter",
+      memorialDay: "memorial_day",
+      fourthOfJuly: "fourth_of_july",
+      laborDay: "labor_day",
+      halloween: "halloween",
+      thanksgiving: "thanksgiving",
+      christmas: "christmas"
+    };
+
+    function nthWeekdayOfMonth(year, monthIndex, weekday, nth) {
+      const first = new Date(year, monthIndex, 1);
+      const offset = (weekday - first.getDay() + 7) % 7;
+      return new Date(year, monthIndex, 1 + offset + (nth - 1) * 7);
+    }
+
+    function lastWeekdayOfMonth(year, monthIndex, weekday) {
+      const last = new Date(year, monthIndex + 1, 0);
+      const offset = (last.getDay() - weekday + 7) % 7;
+      return new Date(year, monthIndex, last.getDate() - offset);
+    }
+
+    function easterSunday(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month, day);
+    }
+
+    function getClosestHolidayKey(now = new Date()) {
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const msPerDay = 86400000;
+      const candidates = [];
+
+      for (const y of [today.getFullYear() - 1, today.getFullYear(), today.getFullYear() + 1]) {
+        const yearHolidays = [
+          { key: "new_years", date: new Date(y, 0, 1) },
+          { key: "valentines_day", date: new Date(y, 1, 14) },
+          { key: "st_patricks_day", date: new Date(y, 2, 17) },
+          { key: "easter", date: easterSunday(y) },
+          { key: "memorial_day", date: lastWeekdayOfMonth(y, 4, 1) },
+          { key: "fourth_of_july", date: new Date(y, 6, 4) },
+          { key: "labor_day", date: nthWeekdayOfMonth(y, 8, 1, 1) },
+          { key: "halloween", date: new Date(y, 9, 31) },
+          { key: "thanksgiving", date: nthWeekdayOfMonth(y, 10, 4, 4) },
+          { key: "christmas", date: new Date(y, 11, 25) }
+        ];
+        for (const h of yearHolidays) {
+          const dist = Math.abs(h.date - today) / msPerDay;
+          candidates.push({ key: h.key, dist });
+        }
+      }
+
+      candidates.sort((a, b) => a.dist - b.dist);
+      return candidates[0]?.key || "landscapes";
+    }
+
+    function resolvePhotoUrls(mode, s) {
+      const albums = s.photoAlbums || {};
+      const targetKey = mode === "auto_holiday" ? getClosestHolidayKey() : mode;
+
+      // Check configured photoAlbums entry (supporting both snake_case and camelCase keys)
+      const camelKey = Object.keys(HOLIDAY_KEY_MAP).find((k) => HOLIDAY_KEY_MAP[k] === targetKey);
+      const albumEntry = albums[targetKey] || (camelKey ? albums[camelKey] : "") || albums[mode] || "";
+      const albumUrls = Array.isArray(albumEntry)
+        ? albumEntry.filter((u) => typeof u === "string" && /^https?:\/\//i.test(u) && !u.includes("photos.google.com/album/"))
+        : typeof albumEntry === "string"
+          ? albumEntry.split(/[\n,]+/).map((u) => u.trim()).filter((u) => /^https?:\/\//i.test(u) && !u.includes("photos.google.com/album/"))
+          : [];
+
+      if (albumUrls.length) return albumUrls;
+      if (mode === "custom_photos") {
+        return (s.customPhotos || "")
+          .split(/[\n,]+/)
+          .map((u) => u.trim())
+          .filter((u) => u && !u.includes("photos.google.com/album/"));
+      }
+      return PHOTO_COLLECTIONS[targetKey] || PHOTO_COLLECTIONS.landscapes;
+    }
 
     const CALENDAR_COLORS = [
       "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#fb923c"
@@ -908,9 +1052,8 @@
     let lastYtTime = -1;
     let stallStrikeCount = 0;
     let lastRebuildAt = 0;
-    const REBUILD_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
+    const REBUILD_COOLDOWN_MS = 10 * 60 * 1000;
 
-    // Load YouTube IFrame API once
     (function loadYtApi() {
       if (document.getElementById("yt-iframe-api")) return;
       const tag = document.createElement("script");
@@ -970,7 +1113,6 @@
               e.target.mute();
               e.target.playVideo();
             } catch (err) {}
-            // Check after 2.5s if playback actually started
             setTimeout(() => {
               try {
                 if (ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== 1) {
@@ -994,42 +1136,6 @@
           }
         }
       });
-    }
-
-    function getSampleEvents() {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const dayKey = (offset) => {
-        const d = new Date(today);
-        d.setDate(d.getDate() + offset);
-        return formatDateKey(d);
-      };
-      return [
-        { date: dayKey(0), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
-        { date: dayKey(0), time: "6:00 PM", title: "Wings at Preds", color: "#38bdf8" },
-        { date: dayKey(1), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
-        { date: dayKey(1), time: "All day", title: "Yoshi - dinner", color: "#fbbf24" },
-        { date: dayKey(1), time: "12:00 PM", title: "Movie project 2", color: "#f472b6" },
-        { date: dayKey(2), time: "All day", title: "Eric - AL", color: "#a78bfa" },
-        { date: dayKey(2), time: "All day", title: "Fryes", color: "#fb923c" },
-        { date: dayKey(2), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
-        { date: dayKey(3), time: "All day", title: "Eric - AL", color: "#a78bfa" },
-        { date: dayKey(3), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
-        { date: dayKey(3), time: "9:30 AM", title: "Practice-MF", color: "#38bdf8" },
-        { date: dayKey(4), time: "All day", title: "Eric - AL", color: "#a78bfa" },
-        { date: dayKey(4), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
-        { date: dayKey(4), time: "10:00 AM", title: "Vax", color: "#f472b6" },
-        { date: dayKey(4), time: "5:00 PM", title: "Voice Lesson", color: "#fbbf24" },
-        { date: dayKey(5), time: "All day", title: "Eric - AL", color: "#a78bfa" },
-        { date: dayKey(5), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
-        { date: dayKey(5), time: "All day", title: "Yearbook Ad due", color: "#fb923c" },
-        { date: dayKey(6), time: "All day", title: "Tyler - Paisley", color: "#34d399" },
-        { date: dayKey(9), time: "All day", title: "Fryes", color: "#fb923c" },
-        { date: dayKey(10), time: "All day", title: "Back to School", color: "#38bdf8" },
-        { date: dayKey(10), time: "All day", title: "Book Clubhouse", color: "#34d399" },
-        { date: dayKey(11), time: "5:00 PM", title: "Voice Lesson", color: "#fbbf24" },
-        { date: dayKey(11), time: "6:00 PM", title: "Huntsville Track & Field - Indoor Meet", color: "#a78bfa" }
-      ];
     }
 
     async function loadGlobalConfigAndSettings() {
@@ -1165,7 +1271,10 @@
     function applyBackground(s) {
       const ambient = document.getElementById("ambient-bg");
       const ytWrap = document.getElementById("yt-bg-wrap");
-      const mode = s.bgMode || "youtube";
+      let mode = s.bgMode || "youtube";
+      if (mode === "photos" && s.autoHolidayAlbum !== false) {
+        mode = "auto_holiday";
+      }
 
       if (mode === "youtube") {
         stopSlideshow();
@@ -1200,10 +1309,7 @@
         ytWrap.innerHTML = "";
         currentVideoId = "";
         ambient.style.display = "none";
-        const urls =
-          mode === "custom_photos"
-            ? (s.customPhotos || "").split(/[\n,]+/).map((u) => u.trim()).filter(Boolean)
-            : PHOTO_COLLECTIONS[mode] || PHOTO_COLLECTIONS.landscapes;
+        const urls = resolvePhotoUrls(mode, s);
         startSlideshow(urls, s.photoIntervalSec || 45);
       }
     }
@@ -1240,25 +1346,20 @@
       }
     }
 
-    // Determine if US Eastern regular market hours (Mon-Fri 9:30 AM - 4:00 PM ET)
     function isMarketOpenNow() {
       try {
         const nowEt = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
         const day = nowEt.getDay();
         if (day === 0 || day === 6) return false;
         const mins = nowEt.getHours() * 60 + nowEt.getMinutes();
-        return mins >= 570 && mins < 960; // 9:30 to 16:00 ET
+        return mins >= 570 && mins < 960;
       } catch (e) {
         return false;
       }
     }
 
-    // S&P 500: ALWAYS displays the last close (when closed) or live value (during trading hours)
     async function loadSP500() {
-      const priceEl = document.getElementById("sp-price");
-      const chgEl = document.getElementById("sp-chg");
       const badgeEl = document.getElementById("sp-badge");
-
       const liveNow = isMarketOpenNow();
       badgeEl.textContent = liveNow ? "LIVE" : "CLOSE";
       badgeEl.className = "market-badge" + (liveNow ? " live" : "");
@@ -1280,13 +1381,11 @@
       }
 
       if (typeof price === "number") {
-        // Save last known good close to localStorage so it never blanks out
         localStorage.setItem("sp500_last_good", JSON.stringify({ price, prev: prev || price }));
         renderSP500(price, prev || price);
         return;
       }
 
-      // Fallback to Stooq CSV (free, no key)
       const stooqCsv = await fetchTextWithProxy("https://stooq.com/q/d/l/?s=%5Espx&i=d");
       if (stooqCsv) {
         const lines = stooqCsv.trim().split(/\r?\n/).filter(Boolean);
@@ -1303,7 +1402,6 @@
         }
       }
 
-      // Final fallback: last cached close value so it NEVER shows "Market closed" text without a number
       try {
         const cached = JSON.parse(localStorage.getItem("sp500_last_good") || "null");
         if (cached && typeof cached.price === "number") {
@@ -1312,7 +1410,6 @@
         }
       } catch (e) {}
 
-      // Seeded Dec 24, 2026 market close fallback when CORS proxies are rate-limited
       renderSP500(7430.93, 7378.44);
     }
 
@@ -1331,36 +1428,17 @@
       let json = await fetchJsonWithProxy(team.url);
       let events = json?.events || [];
       if (!events.length && team.label === "CHELSEA") {
-        // Fallback: Premier League scoreboard for tomorrow's fixture
         const sb = await fetchJsonWithProxy("https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?dates=20261227");
         events = (sb?.events || []).filter((e) =>
           (e.competitions?.[0]?.competitors || []).some((c) => String(c.id) === "363" || c.team?.abbreviation === "CHE")
         );
-      }
-      if (!events.length && team.label === "CHELSEA") {
-        const dt = new Date("2026-12-27T14:00:00Z");
-        return {
-          next: {
-            label: "CHELSEA",
-            state: "pre",
-            detail: "",
-            awayAbbr: "CHE",
-            homeAbbr: "COV",
-            awayScore: "",
-            homeScore: "",
-            timeMs: dt.getTime(),
-            whenShort: "12/27, 8 AM"
-          },
-          live: null,
-          lastFinal: null
-        };
       }
       if (!events.length) return { next: null, live: null, lastFinal: null };
 
       const parseEv = (ev) => {
         const comp = ev.competitions?.[0];
         const statusType = comp?.status?.type;
-        const state = statusType?.state; // "pre", "in", "post"
+        const state = statusType?.state;
         const detail = statusType?.shortDetail || "";
         const competitors = comp?.competitors || [];
         const away = competitors.find((c) => c.homeAway === "away") || competitors[1];
@@ -1399,7 +1477,6 @@
     async function loadSportsPanels() {
       const results = await Promise.all(TEAM_SCHEDULES.map(fetchTeamSchedule));
 
-      // TOP BAR: Show ALL upcoming games wrapped neatly with NO scrolling needed
       const upcoming = results
         .map((r) => r.next)
         .filter(Boolean)
@@ -1420,7 +1497,6 @@
           .join("");
       }
 
-      // BOTTOM BAR: Live games first, then most recent Finals
       const liveGames = results.map((r) => r.live).filter(Boolean);
       const finalGames = results
         .map((r) => r.lastFinal)
@@ -1486,29 +1562,29 @@
       return events;
     }
 
-   async function fetchAllCalendars(s) {
-   try {
-     const resp = await fetch(`events.json?t=${Date.now()}`, { cache: "no-store" });
-     if (resp.ok) {
-       const data = await resp.json();
-       if (Array.isArray(data?.events)) return data.events;
-     }
-   } catch (e) {}
+    async function fetchAllCalendars(s) {
+      try {
+        const resp = await fetch(`events.json?t=${Date.now()}`, { cache: "no-store" });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data?.events)) return data.events;
+        }
+      } catch (e) {}
 
-   const urls = (s.icsUrls || "").split(/[\n,]+/).map((u) => u.trim()).filter(Boolean);
-   if (!urls.length) return [];
+      const urls = (s.icsUrls || "").split(/[\n,]+/).map((u) => u.trim()).filter(Boolean);
+      if (!urls.length) return [];
 
-   const allEvents = [];
-   for (let i = 0; i < urls.length; i++) {
-     const url = urls[i];
-     const color = CALENDAR_COLORS[i % CALENDAR_COLORS.length];
-     const txt = await fetchTextWithProxy(url);
-     if (txt && txt.includes("BEGIN:VEVENT")) {
-       allEvents.push(...parseIcsText(txt, color));
-     }
-   }
-   return allEvents;
- }
+      const allEvents = [];
+      for (let i = 0; i < urls.length; i++) {
+        const url = urls[i];
+        const color = CALENDAR_COLORS[i % CALENDAR_COLORS.length];
+        const txt = await fetchTextWithProxy(url);
+        if (txt && txt.includes("BEGIN:VEVENT")) {
+          allEvents.push(...parseIcsText(txt, color));
+        }
+      }
+      return allEvents;
+    }
 
     function autoFitDayEvents(card) {
       const list = card.querySelector(".events-list");
@@ -1618,6 +1694,7 @@
 
     function populateSettingsForm(s) {
       document.getElementById("opt-bg-mode").value = s.bgMode || "youtube";
+      document.getElementById("opt-auto-holiday").checked = s.autoHolidayAlbum !== false;
       document.getElementById("opt-yt-url").value = s.ytUrl || "";
       document.getElementById("opt-yt-quality").value = s.ytQuality || "720";
       document.getElementById("opt-custom-photos").value = s.customPhotos || "";
@@ -1643,11 +1720,16 @@
     }
 
     function readFormSettings() {
+      const bgMode = document.getElementById("opt-bg-mode").value;
+      const autoHolidayAlbum = document.getElementById("opt-auto-holiday").checked;
       return {
-        bgMode: document.getElementById("opt-bg-mode").value,
+        bgMode,
         ytUrl: document.getElementById("opt-yt-url").value.trim(),
         ytQuality: document.getElementById("opt-yt-quality").value,
         customPhotos: document.getElementById("opt-custom-photos").value.trim(),
+        photoAlbums: settings.photoAlbums || {},
+        autoHolidayAlbum,
+        activeAlbum: bgMode === "auto_holiday" ? getClosestHolidayKey() : bgMode,
         photoIntervalSec: 45,
         showUpcoming: document.getElementById("opt-show-upcoming").checked,
         showSp500: document.getElementById("opt-show-sp500").checked,
@@ -1687,7 +1769,13 @@
       if (settings.showUpcoming !== false || settings.showResults !== false) loadSportsPanels();
     }, 3 * 60 * 1000);
 
-    // YouTube Watchdog: nudges paused/unstarted players, only rebuilds after 10-min cooldown
+    // Re-evaluate closest holiday album hourly so date/month transitions apply automatically
+    setInterval(() => {
+      if (settings.bgMode === "auto_holiday" || (settings.bgMode === "photos" && settings.autoHolidayAlbum !== false)) {
+        applyBackground(settings);
+      }
+    }, 60 * 60 * 1000);
+
     setInterval(() => {
       if (settings.bgMode !== "youtube" || !currentVideoId || !window.YT || !YT.Player) return;
       if (!ytPlayer || !ytPlayer.getPlayerState) {
@@ -1700,7 +1788,6 @@
         const state = ytPlayer.getPlayerState();
         const currTime = typeof ytPlayer.getCurrentTime === "function" ? ytPlayer.getCurrentTime() : -1;
 
-        // If actively playing or buffering, advance tracking and reset strikes
         if (state === 3) {
           stallStrikeCount = 0;
           return;
@@ -1711,10 +1798,8 @@
             stallStrikeCount = 0;
             return;
           }
-          // State claims PLAYING, but timestamp hasn't moved
           stallStrikeCount += 1;
         } else {
-          // Paused, ended, cued, or unstarted: nudge playback without destroying immediately
           stallStrikeCount += 1;
           try {
             ytPlayer.mute();
@@ -1722,7 +1807,6 @@
           } catch (e) {}
         }
 
-        // Require 10 consecutive stalled checks (~5 min) AND respect 10-min rebuild cooldown
         if (stallStrikeCount >= 10 && Date.now() - lastRebuildAt >= REBUILD_COOLDOWN_MS) {
           const configuredVid = extractYouTubeId(settings.ytUrl) || currentVideoId;
           currentVideoId = configuredVid;
@@ -1736,7 +1820,6 @@
       }
     }, 30 * 1000);
 
-    // Safety net: full page reload every 4 hours to clear GeckoView/Chromecast hardware decoder memory
     setTimeout(() => {
       window.location.reload();
     }, 4 * 60 * 60 * 1000);
