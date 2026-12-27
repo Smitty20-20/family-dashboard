@@ -31,7 +31,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Fallback ambient gradient (hidden when video or photos are active) */
     #ambient-bg {
       position: fixed;
       inset: 0;
@@ -40,7 +39,6 @@
       background-size: 300% 300%;
     }
 
-    /* Full-screen YouTube background wrapper (GPU-composited) */
     #yt-bg-wrap {
       position: fixed;
       inset: 0;
@@ -61,7 +59,6 @@
       will-change: transform;
     }
 
-    /* Photo Slideshow Layer */
     #photo-bg-wrap {
       position: fixed;
       inset: 0;
@@ -86,7 +83,6 @@
       opacity: 1;
     }
 
-    /* Adjustable dark tint overlay */
     #bg-overlay {
       position: fixed;
       inset: 0;
@@ -96,7 +92,6 @@
       transition: background 0.4s ease;
     }
 
-    /* Main transparent dashboard shell (NO backdrop-filter for smooth TV playback) */
     #dashboard {
       position: relative;
       z-index: 1;
@@ -110,11 +105,12 @@
       transform: translateZ(0);
     }
 
-    /* Top Header */
+    /* Top Header: Title/Clock | Wide Upcoming Games Strip | Buttons */
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 14px;
       padding: 6px 14px;
       border-radius: 10px;
       background: rgba(10, 14, 22, var(--card-alpha)) !important;
@@ -124,28 +120,93 @@
 
     .brand-group {
       display: flex;
-      align-items: baseline;
-      gap: 14px;
+      flex-direction: column;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
     .title {
       font-size: 18px;
       font-weight: 700;
       letter-spacing: 0.2px;
+      line-height: 1.15;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+      white-space: nowrap;
     }
 
     .clock {
-      font-size: 15px;
+      font-size: 12px;
       font-weight: 500;
-      color: #f1f5f9;
+      color: #cbd5e1;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    /* Wide Upcoming Games Bar (side-by-side) */
+    #upcoming-bar {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+    }
+
+    .upcoming-label {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    #upcoming-games-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .upcoming-item {
+      display: flex;
+      flex-direction: column;
+      padding: 0 12px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+    }
+
+    .upcoming-item:first-child {
+      padding-left: 0;
+      border-left: none;
+    }
+
+    .up-match {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .up-when {
+      font-size: 10px;
+      font-weight: 500;
+      color: #cbd5e1;
+      line-height: 1.2;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
       transition: opacity 0.35s ease;
     }
 
@@ -282,27 +343,28 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
     }
 
-    /* Bottom Weather Bar */
+    /* Bottom Bar: Current Weather | S&P 500 + Live/Final Results | 5-Day Forecast */
     #weather-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 7px 14px;
+      padding: 6px 14px;
       border-radius: 10px;
       background: rgba(10, 14, 22, var(--card-alpha)) !important;
       border: 1px solid rgba(255, 255, 255, 0.22);
       flex-shrink: 0;
-      gap: 16px;
+      gap: 14px;
     }
 
     .weather-current {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
     .temp-now {
-      font-size: 28px;
+      font-size: 27px;
       font-weight: 800;
       line-height: 1;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
@@ -313,12 +375,130 @@
       color: #f1f5f9;
       line-height: 1.3;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+      white-space: nowrap;
+    }
+
+    #center-hub {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 10px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .market-pill {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      flex-shrink: 0;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+    }
+
+    .market-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .market-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 1px;
+    }
+
+    .market-val {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .market-chg {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .market-chg.up { color: #4ade80; }
+    .market-chg.down { color: #f87171; }
+
+    .results-box {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+    }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    #results-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .result-line {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tag-live {
+      display: inline-block;
+      background: #ef4444;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 6px;
+      letter-spacing: 0.4px;
+    }
+
+    .tag-final {
+      display: inline-block;
+      background: rgba(148, 163, 184, 0.38);
+      color: #e2e8f0;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 6px;
     }
 
     .forecast-strip {
       display: flex;
       align-items: center;
-      gap: 22px;
+      gap: 16px;
+      flex-shrink: 0;
     }
 
     .forecast-day {
@@ -338,7 +518,7 @@
     }
 
     .forecast-day .fc-icon {
-      font-size: 16px;
+      font-size: 15px;
       margin: 1px 0;
     }
 
@@ -349,10 +529,10 @@
 
     .forecast-day .fc-low {
       color: #cbd5e1;
-      margin-left: 4px;
+      margin-left: 3px;
     }
 
-    /* Slide-over Settings Drawer */
+    /* Settings Drawer */
     #settings-drawer {
       position: fixed;
       top: 0;
@@ -460,31 +640,62 @@
   <div id="bg-overlay"></div>
 
   <div id="dashboard">
+    <!-- Top Header: Brand/Clock | Wide Upcoming Games Strip | Buttons -->
     <header>
       <div class="brand-group">
         <div class="title">Smithmier Family Dashboard</div>
         <div class="clock" id="live-clock">--:--</div>
       </div>
+
+      <div id="upcoming-bar">
+        <div class="upcoming-label">UPCOMING GAMES • MSU • IOWA • DETROIT PRO</div>
+        <div id="upcoming-games-row">
+          <div class="upcoming-item"><span class="up-match">Loading schedule...</span></div>
+        </div>
+      </div>
+
       <div class="header-actions">
-        <button class="btn" id="btn-refresh" title="Refresh calendars & weather">Refresh</button>
+        <button class="btn" id="btn-refresh" title="Refresh calendars, weather, sports & market">Refresh</button>
         <button class="btn" id="btn-settings">Settings</button>
       </div>
     </header>
 
     <main id="calendar-grid"></main>
 
+    <!-- Bottom Bar: Current Weather | S&P 500 + Live/Final Results | 5-Day Forecast -->
     <footer id="weather-bar">
       <div class="weather-current">
-        <div class="temp-now" id="wx-temp">43°</div>
+        <div class="temp-now" id="wx-temp">--°</div>
         <div class="weather-meta">
           <div id="wx-desc">Huntsville, AL</div>
-          <div id="wx-wind">2 mph S</div>
+          <div id="wx-wind">-- mph wind</div>
         </div>
       </div>
+
+      <div id="center-hub">
+        <div class="market-pill" id="sp500-box">
+          <div class="market-label">S&amp;P 500</div>
+          <div class="market-row">
+            <span class="market-val" id="sp-price">--</span>
+            <span class="market-chg" id="sp-chg">--</span>
+          </div>
+        </div>
+
+        <div class="results-box" id="results-box">
+          <div class="results-header">
+            <span>RESULTS • MSU • IOWA • DETROIT PRO</span>
+          </div>
+          <div id="results-lines">
+            <div class="result-line">Loading scores...</div>
+          </div>
+        </div>
+      </div>
+
       <div class="forecast-strip" id="wx-forecast"></div>
     </footer>
   </div>
 
+  <!-- Settings Drawer -->
   <aside id="settings-drawer">
     <div class="drawer-header">
       <h2>Dashboard Settings</h2>
@@ -501,7 +712,7 @@
         <option value="castles">Photos: Castles</option>
         <option value="mountains">Photos: Mountains</option>
         <option value="autumn">Photos: Autumn Forests</option>
-        <option value="custom_photos">Photos: Custom URLs / Album Links</option>
+        <option value="custom_photos">Photos: Custom URLs / Repo Folder</option>
         <option value="gradient">Ambient Gradient Only</option>
       </select>
     </div>
@@ -523,7 +734,23 @@
     <div class="field" id="wrap-custom-photos" style="display:none;">
       <label for="opt-custom-photos">Custom Photo URLs (one per line)</label>
       <textarea id="opt-custom-photos" placeholder="https://...jpg&#10;photos/img1.jpg"></textarea>
-      <span class="hint">Upload images into a <code>photos/</code> folder in your GitHub repo or paste direct image links.</span>
+    </div>
+
+    <div class="section-divider">Sports & Market Widgets</div>
+
+    <div class="toggle-row">
+      <span>Show Upcoming Games (Top Bar)</span>
+      <input type="checkbox" id="opt-show-upcoming" checked />
+    </div>
+
+    <div class="toggle-row">
+      <span>Show S&amp;P 500 Live Status</span>
+      <input type="checkbox" id="opt-show-sp500" checked />
+    </div>
+
+    <div class="toggle-row">
+      <span>Show Live/Final Results (Bottom Bar)</span>
+      <input type="checkbox" id="opt-show-results" checked />
     </div>
 
     <div class="section-divider">Appearance & TV Options</div>
@@ -578,17 +805,19 @@
       <button class="btn btn-primary" id="btn-save-settings" style="flex:1;">Save (This Device)</button>
       <button class="btn" id="btn-export-config" title="Download config.json to push global changes via GitHub">Export config.json</button>
     </div>
-    <span class="hint">Tip: Click <b>Export config.json</b> on your Mac, upload it next to <code>index.html</code> on GitHub, and every device (including your Chromecast) will pick up the changes on refresh.</span>
+    <span class="hint">Click <b>Export config.json</b> on your Mac and upload it next to <code>index.html</code> on GitHub so your Chromecast picks up changes on refresh.</span>
   </aside>
 
   <script>
-    // Global defaults (overridden automatically by config.json if present in the same GitHub repo)
     const DEFAULT_SETTINGS = {
       bgMode: "youtube",
       ytUrl: "https://www.youtube.com/watch?v=LXb3EKWsInQ",
       ytQuality: "720",
       customPhotos: "",
       photoIntervalSec: 45,
+      showUpcoming: true,
+      showSp500: true,
+      showResults: true,
       overlay: 22,
       cardAlpha: 0,
       fontSize: 10.5,
@@ -629,6 +858,18 @@
 
     const CALENDAR_COLORS = [
       "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#fb923c"
+    ];
+
+    const TEAM_FEEDS = [
+      { label: "MSU FB", sport: "football", league: "college-football", teamId: "127" },
+      { label: "MSU MBB", sport: "basketball", league: "mens-college-basketball", teamId: "127" },
+      { label: "MSU HOCKEY", sport: "hockey", league: "mens-college-hockey", teamId: "127" },
+      { label: "IOWA FB", sport: "football", league: "college-football", teamId: "2294" },
+      { label: "IOWA MBB", sport: "basketball", league: "mens-college-basketball", teamId: "2294" },
+      { label: "LIONS", sport: "football", league: "nfl", teamId: "8" },
+      { label: "RED WINGS", sport: "hockey", league: "nhl", teamId: "17" },
+      { label: "PISTONS", sport: "basketball", league: "nba", teamId: "8" },
+      { label: "TIGERS", sport: "baseball", league: "mlb", teamId: "6" }
     ];
 
     let globalConfig = {};
@@ -678,9 +919,7 @@
     async function loadGlobalConfigAndSettings() {
       try {
         const resp = await fetch(`config.json?t=${Date.now()}`, { cache: "no-store" });
-        if (resp.ok) {
-          globalConfig = await resp.json();
-        }
+        if (resp.ok) globalConfig = await resp.json();
       } catch (e) {
         globalConfig = {};
       }
@@ -689,8 +928,6 @@
         const raw = localStorage.getItem("smithmier_dash_settings");
         if (raw) local = JSON.parse(raw);
       } catch (e) {}
-
-      // If config.json exists, it takes precedence over stale local settings unless user just saved locally
       return { ...DEFAULT_SETTINGS, ...local, ...globalConfig };
     }
 
@@ -743,6 +980,12 @@
       }
 
       document.body.classList.toggle("auto-hide-controls", !!s.autoHideControls);
+      document.getElementById("upcoming-bar").style.display = s.showUpcoming !== false ? "flex" : "none";
+      document.getElementById("sp500-box").style.display = s.showSp500 !== false ? "flex" : "none";
+      document.getElementById("results-box").style.display = s.showResults !== false ? "flex" : "none";
+      document.getElementById("center-hub").style.display =
+        s.showSp500 === false && s.showResults === false ? "none" : "flex";
+
       updateOverlayForNightMode();
     }
 
@@ -853,8 +1096,137 @@
     function updateClock() {
       const now = new Date();
       const opts = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
-      document.getElementById("live-clock").textContent = now.toLocaleString("en-US", opts);
+      document.getElementById("live-clock").textContent = now.toLocaleString("en-US", opts).replace(",", " •");
       updateOverlayForNightMode();
+    }
+
+    // Live S&P 500 Status
+    async function loadSP500() {
+      const priceEl = document.getElementById("sp-price");
+      const chgEl = document.getElementById("sp-chg");
+      const targetUrl = "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&range=2d";
+      try {
+        let data = null;
+        try {
+          const r = await fetch(targetUrl);
+          if (r.ok) data = await r.json();
+        } catch (e) {}
+
+        if (!data) {
+          const proxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
+          const r2 = await fetch(proxy);
+          if (r2.ok) data = await r2.json();
+        }
+
+        const meta = data?.chart?.result?.[0]?.meta;
+        if (meta && meta.regularMarketPrice) {
+          const price = meta.regularMarketPrice;
+          const prev = meta.chartPreviousClose || meta.previousClose || price;
+          const diff = price - prev;
+          const pct = prev ? (diff / prev) * 100 : 0;
+          const sign = diff >= 0 ? "+" : "";
+          priceEl.textContent = price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          chgEl.textContent = `${sign}${pct.toFixed(2)}%`;
+          chgEl.className = "market-chg " + (diff >= 0 ? "up" : "down");
+        } else {
+          priceEl.textContent = "Unavailable";
+          chgEl.textContent = "";
+        }
+      } catch (err) {
+        priceEl.textContent = "--";
+        chgEl.textContent = "";
+      }
+    }
+
+    // Split Sports Feed: Upcoming Games (Top Bar) & Live/Final Results (Bottom Bar)
+    async function fetchTeamGame(feed) {
+      const url = `https://site.api.espn.com/apis/site/v2/sports/${feed.sport}/${feed.league}/teams/${feed.teamId}`;
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) return null;
+        const json = await resp.json();
+        const nextEv = json.team?.nextEvent?.[0];
+        if (!nextEv) return null;
+
+        const comp = nextEv.competitions?.[0];
+        const statusType = comp?.status?.type;
+        const state = statusType?.state; // "pre", "in", "post"
+        const detail = statusType?.shortDetail || "";
+        const competitors = comp?.competitors || [];
+        const away = competitors.find((c) => c.homeAway === "away") || competitors[1];
+        const home = competitors.find((c) => c.homeAway === "home") || competitors[0];
+
+        const awayAbbr = away?.team?.abbreviation || "AWAY";
+        const homeAbbr = home?.team?.abbreviation || "HOME";
+        const awayScore = away?.score?.displayValue ?? away?.score ?? "";
+        const homeScore = home?.score?.displayValue ?? home?.score ?? "";
+        const dt = new Date(nextEv.date);
+
+        return {
+          label: feed.label,
+          state,
+          detail,
+          awayAbbr,
+          homeAbbr,
+          awayScore,
+          homeScore,
+          timeMs: dt.getTime(),
+          whenShort: dt.toLocaleString("en-US", {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit"
+          })
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function loadSportsPanels() {
+      const raw = await Promise.all(TEAM_FEEDS.map(fetchTeamGame));
+      const games = raw.filter(Boolean);
+
+      // TOP BAR: Upcoming ("pre") games side-by-side
+      const upcoming = games
+        .filter((g) => g.state === "pre")
+        .sort((a, b) => a.timeMs - b.timeMs)
+        .slice(0, 6);
+
+      const upRow = document.getElementById("upcoming-games-row");
+      if (!upcoming.length) {
+        upRow.innerHTML = `<div class="upcoming-item"><span class="up-match">No upcoming games scheduled</span></div>`;
+      } else {
+        upRow.innerHTML = upcoming
+          .map(
+            (g) => `
+          <div class="upcoming-item">
+            <span class="up-match">${g.label}: ${g.awayAbbr} @ ${g.homeAbbr}</span>
+            <span class="up-when">${g.whenShort}</span>
+          </div>`
+          )
+          .join("");
+      }
+
+      // BOTTOM BAR: Live ("in") and Final ("post") results
+      const liveGames = games.filter((g) => g.state === "in");
+      const finalGames = games.filter((g) => g.state === "post").sort((a, b) => b.timeMs - a.timeMs);
+      const results = [...liveGames, ...finalGames].slice(0, 2);
+
+      const resWrap = document.getElementById("results-lines");
+      if (!results.length) {
+        resWrap.innerHTML = `<div class="result-line">No live or recent finals right now</div>`;
+      } else {
+        resWrap.innerHTML = results
+          .map((g) => {
+            if (g.state === "in") {
+              return `<div class="result-line"><span class="tag-live">LIVE</span>${g.awayAbbr} ${g.awayScore} @ ${g.homeAbbr} ${g.homeScore} (${g.detail})</div>`;
+            }
+            return `<div class="result-line"><span class="tag-final">FINAL</span>${g.awayAbbr} ${g.awayScore}, ${g.homeAbbr} ${g.homeScore}</div>`;
+          })
+          .join("");
+      }
     }
 
     function parseIcsDate(val) {
@@ -1036,6 +1408,9 @@
       document.getElementById("opt-yt-url").value = s.ytUrl || "";
       document.getElementById("opt-yt-quality").value = s.ytQuality || "720";
       document.getElementById("opt-custom-photos").value = s.customPhotos || "";
+      document.getElementById("opt-show-upcoming").checked = s.showUpcoming !== false;
+      document.getElementById("opt-show-sp500").checked = s.showSp500 !== false;
+      document.getElementById("opt-show-results").checked = s.showResults !== false;
       document.getElementById("opt-overlay").value = s.overlay;
       document.getElementById("lbl-overlay").textContent = `${s.overlay}%`;
       document.getElementById("opt-card").value = s.cardAlpha;
@@ -1058,6 +1433,9 @@
         ytQuality: document.getElementById("opt-yt-quality").value,
         customPhotos: document.getElementById("opt-custom-photos").value.trim(),
         photoIntervalSec: 45,
+        showUpcoming: document.getElementById("opt-show-upcoming").checked,
+        showSp500: document.getElementById("opt-show-sp500").checked,
+        showResults: document.getElementById("opt-show-results").checked,
         overlay: parseInt(document.getElementById("opt-overlay").value, 10),
         cardAlpha: parseInt(document.getElementById("opt-card").value, 10),
         fontSize: parseFloat(document.getElementById("opt-font").value),
@@ -1078,6 +1456,8 @@
       updateClock();
       setInterval(updateClock, 15000);
       loadWeather();
+      loadSP500();
+      loadSportsPanels();
       fetchAllCalendars(settings).then(renderGrid);
     })();
 
@@ -1085,6 +1465,11 @@
       fetchAllCalendars(settings).then(renderGrid);
       loadWeather();
     }, 15 * 60 * 1000);
+
+    setInterval(() => {
+      if (settings.showSp500 !== false) loadSP500();
+      if (settings.showUpcoming !== false || settings.showResults !== false) loadSportsPanels();
+    }, 3 * 60 * 1000);
 
     window.addEventListener("resize", () => {
       if (settings.bgMode === "youtube") scaleIframeCover(settings.ytQuality || "720");
@@ -1106,6 +1491,8 @@
       populateSettingsForm(settings);
       applyBackground(settings);
       loadWeather();
+      loadSP500();
+      loadSportsPanels();
       fetchAllCalendars(settings).then(renderGrid);
     });
 
@@ -1125,6 +1512,8 @@
       saveLocalSettings(settings);
       applyVisualSettings(settings);
       applyBackground(settings);
+      loadSP500();
+      loadSportsPanels();
       fetchAllCalendars(settings).then(renderGrid);
       drawer.classList.remove("open");
     });
