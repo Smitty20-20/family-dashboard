@@ -240,7 +240,6 @@ jobs:
                           sort_min = occ.hour * 60 + occ.minute
                           add_event(occ.date(), hour12, sort_min, title, color)
 
-          # Deduplicate identical entries
           seen = set()
           deduped = []
           for ev in events:
