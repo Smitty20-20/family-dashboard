@@ -9,7 +9,7 @@
       --safe-margin: 14px;
       --overlay-alpha: 0.22;
       --card-alpha: 0.00;
-      --event-font-size: 10.5px;
+      --event-font-size: 8px;
       --event-pad-y: 3px;
       --event-pad-x: 6px;
       --event-gap: 3px;
@@ -797,8 +797,8 @@
     </div>
 
     <div class="field">
-      <label>Event Font Size <span id="lbl-font">10.5px</span></label>
-      <input type="range" id="opt-font" min="8" max="14" step="0.5" value="10.5" />
+      <label>Event Font Size <span id="lbl-font">8px</span></label>
+      <input type="range" id="opt-font" min="8" max="14" step="0.5" value="8" />
     </div>
 
     <div class="field">
@@ -859,7 +859,7 @@
       showResults: true,
       overlay: 22,
       cardAlpha: 0,
-      fontSize: 10.5,
+      fontSize: 8,
       scoreFontSize: 9.5,
       density: "compact",
       safeMargin: 14,
@@ -1679,7 +1679,7 @@
       if (!list) return;
       const pills = list.querySelectorAll(".event-pill");
       if (!pills.length) return;
-      let size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--event-font-size")) || 10.5;
+      let size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--event-font-size")) || 8;
       while (list.scrollHeight > list.clientHeight && size > 7.5) {
         size -= 0.5;
         pills.forEach((p) => (p.style.fontSize = `${size}px`));

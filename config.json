@@ -25,7 +25,7 @@
   "showResults": true,
   "overlay": 22,
   "cardAlpha": 0,
-  "fontSize": 10.5,
+  "fontSize": 8,
   "scoreFontSize": 9.5,
   "density": "compact",
   "safeMargin": 14,
