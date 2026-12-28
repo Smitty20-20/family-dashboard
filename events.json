@@ -1,13 +1,6 @@
 {
-  "updatedAt": "2026-12-28T02:39:11.758018+00:00",
+  "updatedAt": "2026-12-28T10:49:16.479795+00:00",
   "events": [
-    {
-      "date": "2026-12-20",
-      "time": "All day",
-      "sortMin": -1,
-      "title": "Yoshi- dinner",
-      "color": "#38bdf8"
-    },
     {
       "date": "2026-12-21",
       "time": "All day",
@@ -944,6 +937,20 @@
       "time": "6:00 PM",
       "sortMin": 1080,
       "title": "Family and Player Volunteering at JV SuperCup",
+      "color": "#38bdf8"
+    },
+    {
+      "date": "2027-02-26",
+      "time": "3:00 PM",
+      "sortMin": 900,
+      "title": "Huntsville Track & Field - Dobbs Memorial Invite",
+      "color": "#38bdf8"
+    },
+    {
+      "date": "2027-02-26",
+      "time": "6:00 PM",
+      "sortMin": 1080,
+      "title": "Varsity Family and Player Volunteering at JV SuperCup",
       "color": "#38bdf8"
     }
   ]
