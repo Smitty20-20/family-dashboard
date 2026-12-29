@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T21:21:03.169553+00:00",
+  "updatedAt": "2026-12-29T03:53:13.591381+00:00",
   "events": [
     {
       "date": "2026-12-21",
@@ -157,6 +157,13 @@
     },
     {
       "date": "2026-12-29",
+      "time": "12:00 PM",
+      "sortMin": 720,
+      "title": "Movie project 2",
+      "color": "#38bdf8"
+    },
+    {
+      "date": "2026-12-29",
       "time": "5:30 PM",
       "sortMin": 1050,
       "title": "Practice @ Merrimack Turf 12 North",
@@ -181,13 +188,6 @@
       "time": "10:00 AM",
       "sortMin": 600,
       "title": "Vax",
-      "color": "#38bdf8"
-    },
-    {
-      "date": "2026-12-30",
-      "time": "12:00 PM",
-      "sortMin": 720,
-      "title": "Movie project 2",
       "color": "#38bdf8"
     },
     {
@@ -303,6 +303,13 @@
       "color": "#38bdf8"
     },
     {
+      "date": "2027-01-07",
+      "time": "3:30 PM",
+      "sortMin": 930,
+      "title": "vs Michigan Jaguars DPL 08/09",
+      "color": "#38bdf8"
+    },
+    {
       "date": "2027-01-08",
       "time": "All day",
       "sortMin": -1,
@@ -314,6 +321,13 @@
       "time": "12:00 AM",
       "sortMin": 0,
       "title": "DPL Showcase",
+      "color": "#38bdf8"
+    },
+    {
+      "date": "2027-01-08",
+      "time": "10:30 AM",
+      "sortMin": 630,
+      "title": "at Charleston Soccer Club CSC U19 Girls DPL",
       "color": "#38bdf8"
     },
     {
@@ -349,6 +363,13 @@
       "time": "12:00 AM",
       "sortMin": 0,
       "title": "DPL Showcase",
+      "color": "#38bdf8"
+    },
+    {
+      "date": "2027-01-10",
+      "time": "10:50 AM",
+      "sortMin": 650,
+      "title": "vs Seacoast United Massachusetts U19G DPL",
       "color": "#38bdf8"
     },
     {
