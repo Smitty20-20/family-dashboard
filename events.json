@@ -1,34 +1,6 @@
 {
-  "updatedAt": "2026-12-29T03:53:13.591381+00:00",
+  "updatedAt": "2026-12-29T11:59:12.308696+00:00",
   "events": [
-    {
-      "date": "2026-12-21",
-      "time": "All day",
-      "sortMin": -1,
-      "title": "Eric - AL",
-      "color": "#38bdf8"
-    },
-    {
-      "date": "2026-12-21",
-      "time": "All day",
-      "sortMin": -1,
-      "title": "Fryes",
-      "color": "#38bdf8"
-    },
-    {
-      "date": "2026-12-21",
-      "time": "All day",
-      "sortMin": -1,
-      "title": "Yoshi- dinner",
-      "color": "#38bdf8"
-    },
-    {
-      "date": "2026-12-21",
-      "time": "4:00 PM",
-      "sortMin": 960,
-      "title": "Ortho",
-      "color": "#38bdf8"
-    },
     {
       "date": "2026-12-22",
       "time": "All day",
@@ -972,6 +944,13 @@
       "time": "6:00 PM",
       "sortMin": 1080,
       "title": "Varsity Family and Player Volunteering at JV SuperCup",
+      "color": "#38bdf8"
+    },
+    {
+      "date": "2027-02-27",
+      "time": "All day",
+      "sortMin": -1,
+      "title": "Military Ball",
       "color": "#38bdf8"
     }
   ]
