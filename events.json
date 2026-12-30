@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T17:25:24.152002+00:00",
+  "updatedAt": "2026-12-30T22:18:47.034666+00:00",
   "events": [
     {
       "date": "2026-12-23",
@@ -286,6 +286,13 @@
       "time": "6:00 PM",
       "sortMin": 1080,
       "title": "Huntsville Track & Field - Ice Breaker #1",
+      "color": "#38bdf8"
+    },
+    {
+      "date": "2027-01-09",
+      "time": "All day",
+      "sortMin": -1,
+      "title": "JG Dance",
       "color": "#38bdf8"
     },
     {
