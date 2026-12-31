@@ -1,27 +1,6 @@
 {
-  "updatedAt": "2026-12-31T02:54:53.310506+00:00",
+  "updatedAt": "2026-12-31T10:09:47.866053+00:00",
   "events": [
-    {
-      "date": "2026-12-23",
-      "time": "All day",
-      "sortMin": -1,
-      "title": "Eric - AL",
-      "color": "#38bdf8"
-    },
-    {
-      "date": "2026-12-23",
-      "time": "9:00 AM",
-      "sortMin": 540,
-      "title": "Practice-MF",
-      "color": "#38bdf8"
-    },
-    {
-      "date": "2026-12-23",
-      "time": "5:00 PM",
-      "sortMin": 1020,
-      "title": "Voice Lesson",
-      "color": "#38bdf8"
-    },
     {
       "date": "2026-12-24",
       "time": "All day",
@@ -937,6 +916,13 @@
       "time": "All day",
       "sortMin": -1,
       "title": "Military Ball",
+      "color": "#38bdf8"
+    },
+    {
+      "date": "2027-03-01",
+      "time": "All day",
+      "sortMin": -1,
+      "title": "Fryes",
       "color": "#38bdf8"
     }
   ]
