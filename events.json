@@ -1,20 +1,6 @@
 {
-  "updatedAt": "2027-01-01T05:16:46.938215+00:00",
+  "updatedAt": "2027-01-01T13:52:54.518201+00:00",
   "events": [
-    {
-      "date": "2026-12-24",
-      "time": "All day",
-      "sortMin": -1,
-      "title": "Eric - AL",
-      "color": "#38bdf8"
-    },
-    {
-      "date": "2026-12-24",
-      "time": "4:00 PM",
-      "sortMin": 960,
-      "title": "Ichiban with Fryes",
-      "color": "#38bdf8"
-    },
     {
       "date": "2026-12-26",
       "time": "All day",
@@ -923,6 +909,20 @@
       "time": "All day",
       "sortMin": -1,
       "title": "Fryes",
+      "color": "#38bdf8"
+    },
+    {
+      "date": "2027-03-02",
+      "time": "3:30 PM",
+      "sortMin": 930,
+      "title": "Huntsville Track & Field - Arab JH Gold Circuit",
+      "color": "#38bdf8"
+    },
+    {
+      "date": "2027-03-02",
+      "time": "7:00 PM",
+      "sortMin": 1140,
+      "title": "GV vs. Buckhorn (area game)",
       "color": "#38bdf8"
     }
   ]
